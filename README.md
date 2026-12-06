@@ -1,5 +1,7 @@
 # SoundSausage
 
+**Nederlands** · [English](README.en.md)
+
 <img src="src/soundsausage/assets/soundsausage.png" width="64" alt="SoundSausage-icoon">
 
 Een intuïtieve, eenvoudig te gebruiken audio-editor met alle tools op de plek waar je ze verwacht.
