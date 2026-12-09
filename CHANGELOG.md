@@ -3,6 +3,10 @@
 Nieuwe functies en verbeteringen per versie. Installatiepakketten staan bij de
 [releases](https://github.com/rene-timmermans/SoundSausage/releases).
 
+## [1.4.0](https://github.com/rene-timmermans/SoundSausage/releases/tag/v1.4.0)
+
+- Bij **Openen** kun je via **Recente locaties** terug naar de tien laatst bezochte mappen. Golfvormen en multitracksessies delen de lijst, ook na een herstart.
+
 ## [1.3.2](https://github.com/rene-timmermans/SoundSausage/releases/tag/v1.3.2)
 
 - Compactere programma-iconen met behoud van de paarse achtergrond en transparante hoeken.

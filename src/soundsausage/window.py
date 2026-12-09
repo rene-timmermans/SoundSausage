@@ -14,6 +14,7 @@ from .i18n_widgets import QMainWindow, QWidget, QLabel, QToolBar, QToolButton, Q
 
 from .about import AboutDialog
 from .manual import ManualDialog
+from .open_dialog import OpenFileDialog
 from .audio import AudioError, AmbiguousWavError, read_wav, write_wav, tone
 from .media import read_mp3,write_audio,MP3_ENCODINGS,AUDIO_FILTER
 from .document import Document
@@ -897,7 +898,7 @@ class MainWindow(RecordingActions, SessionActions, QMainWindow):
     def open_dialog(self):
         if self.mode == "multitrack":
             return self.open_session_dialog()
-        path, _ = QFileDialog.getOpenFileName(self, "Open a Waveform", "", AUDIO_FILTER)
+        path = OpenFileDialog(self, "Open a Waveform", AUDIO_FILTER).choose_file()
         if path:
             self.open_selected_path(path)
 

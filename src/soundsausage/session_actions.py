@@ -10,6 +10,7 @@ from .media import write_audio,AUDIO_FILTER
 from . import metadata
 from .progress_ui import long_operation
 from .document import Document
+from .open_dialog import OpenFileDialog
 from .project import save_project, load_project
 from .session import Session
 from .legacy import load_legacy_project, MissingMediaError
@@ -154,7 +155,8 @@ class SessionActions:
         return True
 
     def open_session_dialog(self):
-        path, _ = QFileDialog.getOpenFileName(self, "Open Multitrack Session", "", "Supported projects (*.celp *.ses *.SES);;SoundSausage Project (*.celp);;Legacy session (*.ses *.SES)")
+        path = OpenFileDialog(self, "Open Multitrack Session",
+            "Supported projects (*.celp *.ses *.SES);;SoundSausage Project (*.celp);;Legacy session (*.ses *.SES)").choose_file()
         if path:
             self.open_selected_path(path)
 

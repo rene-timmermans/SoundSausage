@@ -10,7 +10,7 @@ Bewerk losse opnamen of combineer meerdere sporen. De interface volgt je eigen L
 
 ![SoundSausage in golfvormweergave](docs/screenshots/layout-previews/dark-waveform.png)
 
-De huidige versie is **1.3.2**.
+De huidige versie is **1.4.0**.
 
 ## Wat het kan
 
@@ -102,9 +102,9 @@ de keuze blijft bij de volgende start bewaard. De volledige handleidingen zijn o
 
 ## Wat er nieuw is
 
-**[1.3.2](https://github.com/rene-timmermans/SoundSausage/releases/tag/v1.3.2)** Compactere programma-iconen, een overzichtelijk changelog en lokaal te genereren voorbeeldprojecten.
+**[1.4.0](https://github.com/rene-timmermans/SoundSausage/releases/tag/v1.4.0)** Bij **Openen** kun je via **Recente locaties** terug naar de tien laatst bezochte mappen.
 
-**[1.3.1](https://github.com/rene-timmermans/SoundSausage/releases/tag/v1.3.1)** Remaster onderscheidt korte volumedalingen beter van noot- en klankwisselingen, zodat stille restgeluiden niet onnodig naar voren komen.
+**[1.3.2](https://github.com/rene-timmermans/SoundSausage/releases/tag/v1.3.2)** Compactere programma-iconen, een overzichtelijk changelog en lokaal te genereren voorbeeldprojecten.
 
 Alle eerdere wijzigingen staan in het [changelog](CHANGELOG.md).
 

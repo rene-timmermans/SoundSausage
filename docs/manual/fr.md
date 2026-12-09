@@ -1,6 +1,6 @@
 # SoundSausage — manuel
 
-Version 1.3.2. Un éditeur audio intuitif et simple à utiliser, avec tous les outils là où vous les attendez. Ce manuel décrit les fonctions disponibles, les effets et leurs limites pratiques.
+Version 1.4.0. Un éditeur audio intuitif et simple à utiliser, avec tous les outils là où vous les attendez. Ce manuel décrit les fonctions disponibles, les effets et leurs limites pratiques.
 
 <!-- soundsausage-contents:start -->
 <a id="ss-contents"></a>
@@ -130,6 +130,8 @@ Les valeurs sont limitées au fichier, ou à la chronologie de 24 heures en mult
 <a id="ss-topic-3-fichiers-projets-et-recuperation"></a>
 
 ## 3. Fichiers, projets et récupération
+
+Dans **Ouvrir**, la liste **Emplacements récents** affiche les dix derniers dossiers visités. Choisissez un dossier pour voir ses fichiers. Les formes d’onde et les sessions multipistes partagent cette liste. Même après un redémarrage, **Ouvrir** affiche le dernier dossier visité encore disponible.
 
 **Nouveau / Ctrl+N** crée une forme d’onde silencieuse mono ou stéréo à la fréquence et à la **Durée** choisies en secondes (10 secondes par défaut). **OK** crée un audio visible et modifiable ; **Annuler** conserve le document actuel. Enregistrez la nouvelle forme d’onde avec **Enregistrer sous**. L’espace de travail reste vide au démarrage. **Ouvrir** lit les WAV et MP3. **Enregistrer** actualise le fichier ; **Enregistrer sous** choisit nom/encodage ; **Enregistrer la sélection** écrit uniquement l'intervalle et les canaux sélectionnés. L'export WAV propose PCM 8/16/24/32 bits et float32. PCM16 facilite l'échange ; float32 conserve aussi les crêtes internes au-delà de 0 dBFS. Augmenter la résolution ne restitue pas les détails perdus. Un ancien WAV 32 bits ambigu demande une interprétation PCM ou flottante historique ; annuler le laisse intact.
 

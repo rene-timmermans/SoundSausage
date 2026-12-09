@@ -2,7 +2,7 @@
 
 Een intuïtieve, eenvoudig te gebruiken audio-editor met alle tools op de plek waar je ze verwacht.
 
-Deze handleiding beschrijft de beschikbare functies van versie 1.3.2. De menunamen
+Deze handleiding beschrijft de beschikbare functies van versie 1.4.0. De menunamen
 staan zoals ze in het programma worden getoond. Open de handleiding met
 **Help → Handleiding** of **F1**. Ze blijft naast de editor openstaan en werkt
 zonder internet. Met **Ctrl+F** zoek je een onderwerp; **F3** gaat naar de volgende
@@ -212,6 +212,8 @@ Waarden buiten het bestand worden begrensd. In multitrack geldt de tijdlijn van 
 <a id="ss-topic-2-bestanden-openen-bewaren-en-sluiten"></a>
 
 ## 2. Bestanden openen, bewaren en sluiten
+
+Bij **Openen** kun je via **Recente locaties** terug naar de tien laatst bezochte mappen. Kies een map om de bestanden erin te bekijken. Golfvormen en multitracksessies delen de lijst. Ook na een herstart begint **Openen** in de laatst bezochte map die beschikbaar is.
 
 <a id="ss-topic-losse-opnamen"></a>
 

@@ -1,6 +1,6 @@
 # SoundSausage — manual
 
-Versión 1.3.2. Un editor de audio intuitivo y fácil de usar, con todas las herramientas donde las esperas. Este manual describe las funciones disponibles, los efectos y sus límites prácticos.
+Versión 1.4.0. Un editor de audio intuitivo y fácil de usar, con todas las herramientas donde las esperas. Este manual describe las funciones disponibles, los efectos y sus límites prácticos.
 
 <!-- soundsausage-contents:start -->
 <a id="ss-contents"></a>
@@ -130,6 +130,8 @@ Los valores se limitan al archivo o a la línea temporal de 24 horas en multipis
 <a id="ss-topic-3-archivos-proyectos-y-recuperacion"></a>
 
 ## 3. Archivos, proyectos y recuperación
+
+En **Abrir**, la lista **Ubicaciones recientes** muestra las diez últimas carpetas visitadas. Elige una carpeta para ver sus archivos. Las formas de onda y las sesiones multipista comparten la lista. Incluso después de reiniciar, **Abrir** muestra la última carpeta visitada que sigue disponible.
 
 **Nuevo / Ctrl+N** crea una forma de onda silenciosa mono o estéreo con el muestreo y la **Duración** elegidos en segundos (10 segundos por defecto). **Aceptar** crea audio visible y editable; **Cancelar** conserva el documento actual. Guarda la nueva forma de onda con **Guardar como**. El espacio de trabajo sigue vacío al iniciar la aplicación. **Abrir** lee WAV y MP3. **Guardar** actualiza el archivo; **Guardar como** elige nombre y codificación; **Guardar selección** guarda solo el tiempo y los canales seleccionados. WAV permite PCM de 8/16/24/32 bits y float32. PCM16 facilita el intercambio; float32 conserva también picos internos superiores a 0 dBFS. Más bits no recuperan detalles perdidos. Los WAV antiguos ambiguos de 32 bits preguntan si son PCM o flotante antiguo; cancelar no cambia el archivo.
 

@@ -25,6 +25,7 @@ New sample rate (Hz)|||Nieuwe samplerate (Hz)|||Neue Abtastrate (Hz)|||Nouvelle 
 New Waveform|||Nieuwe golfvorm|||Neue Wellenform|||Nouvelle forme d’onde|||Nueva forma de onda
 Open Audio|||Audio openen|||Audio öffnen|||Ouvrir l’audio|||Abrir audio
 Open a Waveform|||Golfvorm openen|||Wellenform öffnen|||Ouvrir une forme d’onde|||Abrir una forma de onda
+Recent locations|||Recente locaties|||Zuletzt besuchte Ordner|||Emplacements récents|||Ubicaciones recientes
 Save a Waveform|||Golfvorm opslaan|||Wellenform speichern|||Enregistrer une forme d’onde|||Guardar una forma de onda
 Save Audio|||Audio opslaan|||Audio speichern|||Enregistrer l’audio|||Guardar audio
 Save Multitrack Session|||Multitracksessie opslaan|||Mehrspursitzung speichern|||Enregistrer la session multipiste|||Guardar sesión multipista

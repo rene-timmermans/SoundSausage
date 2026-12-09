@@ -1,6 +1,6 @@
 # SoundSausage — Handbuch
 
-Version 1.3.2. Ein intuitiver, einfach zu bedienender Audioeditor mit allen Werkzeugen dort, wo man sie erwartet. Dieses Handbuch beschreibt die verfügbaren Arbeitsabläufe, Effekte und praktischen Grenzen.
+Version 1.4.0. Ein intuitiver, einfach zu bedienender Audioeditor mit allen Werkzeugen dort, wo man sie erwartet. Dieses Handbuch beschreibt die verfügbaren Arbeitsabläufe, Effekte und praktischen Grenzen.
 
 <!-- soundsausage-contents:start -->
 <a id="ss-contents"></a>
@@ -130,6 +130,8 @@ Werte werden auf die Dateigrenzen beziehungsweise die 24-Stunden-Zeitleiste im M
 <a id="ss-topic-3-dateien-projekte-und-wiederherstellung"></a>
 
 ## 3. Dateien, Projekte und Wiederherstellung
+
+Unter **Öffnen** führt **Zuletzt besuchte Ordner** die letzten zehn Ordner auf. Wählen Sie einen Ordner, um seine Dateien zu sehen. Wellenformen und Mehrspursitzungen verwenden dieselbe Liste. Auch nach einem Neustart beginnt **Öffnen** im zuletzt besuchten verfügbaren Ordner.
 
 **Neu / Strg+N** erstellt eine stille Mono- oder Stereowellenform mit gewählter Abtastrate und **Dauer** in Sekunden (standardmäßig 10 Sekunden). **OK** erzeugt sichtbares, bearbeitbares Audio; **Abbrechen** behält das aktuelle Dokument. Mit **Speichern unter** die neue Wellenform speichern. Beim Appstart bleibt die Arbeitsfläche leer. **Öffnen** liest WAV und MP3. **Speichern** aktualisiert die Datei, **Speichern unter** wählt Name/Format, **Auswahl speichern** speichert nur ausgewählte Zeit und Kanäle. WAV unterstützt PCM 8/16/24/32 Bit und Float32. PCM16 eignet sich zum Austausch; Float32 erhält interne Spitzen über 0 dBFS. Höhere Bittiefe ersetzt keine verlorenen Details. Bei mehrdeutigen älteren 32-Bit-WAVs zwischen PCM und älterem Float wählen; Abbrechen lässt die Datei unverändert.
 

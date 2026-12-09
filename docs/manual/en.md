@@ -1,6 +1,6 @@
 # SoundSausage — manual
 
-Version 1.3.2. An intuitive, easy-to-use audio editor with all the tools where you expect them. This manual covers the complete available workflow, effects and practical limits.
+Version 1.4.0. An intuitive, easy-to-use audio editor with all the tools where you expect them. This manual covers the complete available workflow, effects and practical limits.
 
 <!-- soundsausage-contents:start -->
 <a id="ss-contents"></a>
@@ -129,6 +129,8 @@ Values are limited to the file bounds, or the 24-hour timeline in multitrack. In
 <a id="ss-topic-3-files-projects-and-recovery"></a>
 
 ## 3. Files, projects and recovery
+
+Use **Recent locations** in the **Open** dialog to return to the last ten folders you visited. Choose a folder to see its files. Waveforms and multitrack sessions share this list. Even after a restart, **Open** starts in the most recently visited folder that is available.
 
 **New / Ctrl+N** creates a silent mono or stereo waveform at the chosen sample rate and **Duration** in seconds (10 seconds by default). **OK** creates visible, editable audio; **Cancel** keeps the current document. Save the new waveform with **Save As**. The workspace remains empty when the app starts. **Open** reads WAV and MP3. **Save** updates the current file; **Save As** chooses another name/encoding; **Save Selection** writes only the chosen time and channels. WAV export supports PCM 8/16/24/32-bit and float32. PCM16 is a useful exchange format; float32 also preserves internal peaks above 0 dBFS. Extra bit depth cannot restore lost detail. Ambiguous older 32-bit WAV files ask for PCM or legacy-float interpretation; cancelling leaves the file intact.
 

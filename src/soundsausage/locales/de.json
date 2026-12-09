@@ -869,6 +869,7 @@
   "RF64 file length": "RF64-Dateilänge",
   "RF64 needs a valid ds64 chunk before its audio.": "RF64 benötigt einen gültigen ds64-Block vor dem Audio.",
   "RF64 size chunk": "RF64-Größenblock",
+  "Recent locations": "Zuletzt besuchte Ordner",
   "Record": "Aufnehmen",
   "Record from the selected microphone or audio interface": "Mit dem gewählten Mikrofon oder Audiointerface aufnehmen",
   "Recording": "Aufnahme",

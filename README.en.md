@@ -10,7 +10,7 @@ Edit individual recordings or combine multiple tracks. The interface follows you
 
 ![SoundSausage in waveform view](docs/screenshots/layout-previews/dark-waveform.png)
 
-The current version is **1.3.2**.
+The current version is **1.4.0**.
 
 ## What it does
 
@@ -102,9 +102,9 @@ your choice is remembered on the next launch. You can also read the complete man
 
 ## What's new
 
-**[1.3.2](https://github.com/rene-timmermans/SoundSausage/releases/tag/v1.3.2)** Smaller application icons, a clearer changelog and example projects you can generate locally.
+**[1.4.0](https://github.com/rene-timmermans/SoundSausage/releases/tag/v1.4.0)** Use **Recent locations** in the **Open** dialog to return to the last ten folders you visited.
 
-**[1.3.1](https://github.com/rene-timmermans/SoundSausage/releases/tag/v1.3.1)** Remaster better distinguishes brief volume dips from note and timbre changes, so quiet residual sounds are not brought forward unnecessarily.
+**[1.3.2](https://github.com/rene-timmermans/SoundSausage/releases/tag/v1.3.2)** Smaller application icons, a clearer changelog and example projects you can generate locally.
 
 All earlier changes are listed in the [changelog](CHANGELOG.md).
 
