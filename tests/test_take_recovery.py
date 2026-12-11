@@ -58,7 +58,7 @@ os._exit(19)
     def test_broken_recording_can_be_discarded_without_following_its_path(self):
         self.crash();owner=candidates()[0]
         original=self.path/'keep.wav';original.write_bytes(b'original recording')
-        path=owner.path/'recording.json';record=json.loads(path.read_text());record['file']=str(original)
+        path=owner.path/'recording.json';record=json.loads(path.read_text('utf-8'));record['file']=str(original)
         path.write_text(json.dumps(record))
         with self.assertRaises(AudioError):recover_take(owner)
         discard(owner)
@@ -91,7 +91,7 @@ os._exit(19)
             take.append(np.full((10,1),.5,np.float32))
             self.assertEqual(take.frames,20)
             release.set();take.finish()
-        record=json.loads(take.journal.read_text());self.assertEqual(record['frames'],20)
+        record=json.loads(take.journal.read_text('utf-8'));self.assertEqual(record['frames'],20)
         np.testing.assert_array_equal(take.samples[:,0],[1]*10+[.5]*10);take.discard()
 
 

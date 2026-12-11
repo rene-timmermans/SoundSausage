@@ -6,17 +6,26 @@ import unittest
 
 
 # SOUNDSAUSAGE_TEST_REPORT_EARLY=1 (Windows CI): print each traceback as it happens and report
-# unexpected message boxes instead of waiting for a click, so one hang cannot hide the other failures.
+# message boxes nobody answers instead of waiting for a click, so one hang cannot hide the other failures.
 EARLY = os.environ.get('SOUNDSAUSAGE_TEST_REPORT_EARLY') == '1'
 
 
 def _report_message_boxes():
-    from PySide6.QtWidgets import QMessageBox
+    """Close a message box nobody answers within five seconds, and say which one it was."""
+    from PySide6.QtCore import QTimer
+    from PySide6.QtWidgets import QApplication, QMessageBox
     for name in ('information', 'warning', 'critical', 'question'):
-        def report(parent, title, text, *args, _name=name, **kwargs):
-            print(f'\nUNEXPECTED MESSAGE BOX ({_name}): {title}: {text}', file=sys.stderr, flush=True)
-            return QMessageBox.StandardButton.Cancel if _name == 'question' else QMessageBox.StandardButton.Ok
-        setattr(QMessageBox, name, staticmethod(report))
+        original = getattr(QMessageBox, name)
+
+        def show(parent, title, text, *args, _original=original, _name=name, **kwargs):
+            def rescue():
+                for widget in QApplication.topLevelWidgets():
+                    if isinstance(widget, QMessageBox) and widget.isVisible() and widget.text() == text:
+                        print(f'\nUNANSWERED MESSAGE BOX ({_name}): {title}: {text}', file=sys.stderr, flush=True)
+                        widget.reject()
+            QTimer.singleShot(5000, rescue)
+            return _original(parent, title, text, *args, **kwargs)
+        setattr(QMessageBox, name, staticmethod(show))
 
 
 class TimedResult(unittest.TextTestResult):

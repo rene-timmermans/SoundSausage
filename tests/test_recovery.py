@@ -93,7 +93,7 @@ recovery=Recovery();recovery.checkpoint(doc,session,'multitrack',ids[0])
     def test_recovery_rejects_outside_paths_and_leaves_journal_available(self):
         self.crash()
         entries=candidates();owner=entries[0];path=owner.path/'recovery.json'
-        record=json.loads(path.read_text())
+        record=json.loads(path.read_text('utf-8'))
         record['document']['pieces'][0]['file']='../../outside.buffer'
         path.write_text(json.dumps(record))
         with self.assertRaises(AudioError):restore(owner)

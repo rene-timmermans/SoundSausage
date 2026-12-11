@@ -143,7 +143,7 @@ class ChannelSelectionTests(unittest.TestCase):
             manager.checkpoint(doc, Session(8000, 1))
             recovered, _, _, _ = restore(manager.owner)
             self.assertEqual(recovered.selected_channels, (1,)); np.testing.assert_array_equal(recovered.view(), doc.view())
-            data = json.loads(manager.path.read_text()); data['document'].pop('selected_channels')
+            data = json.loads(manager.path.read_text('utf-8')); data['document'].pop('selected_channels')
             manager.path.write_text(json.dumps(data)); recovered, _, _, _ = restore(manager.owner)
             self.assertEqual(recovered.selected_channels, (0, 1))
         finally: manager.close()

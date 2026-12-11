@@ -16,6 +16,7 @@ import numpy as np
 from .audio import AudioError, MAX_AUDIO_BYTES, read_wav, write_stream
 from .operations import progress
 from . import storage
+from .paths import fsync_file
 from .metadata import MAX_METADATA_BYTES
 from .session import Session, Track, SessionClip, MAX_TRACKS, MAX_CLIPS, MAX_MEDIA, integer, text, number
 from .punch import validate_ranges
@@ -64,8 +65,7 @@ def save_project(session, path):
             for item in media:
                 with archive.open(f"media/{item.id}.wav", "w", force_zip64=True) as output:
                     write_stream(output, item.samples, session.sample_rate, "float32", metadata=item.metadata)
-        with temporary.open("rb") as handle:
-            os.fsync(handle.fileno())
+        fsync_file(temporary)
         os.chmod(temporary, previous_mode)
         os.replace(temporary, path)
         temporary = None

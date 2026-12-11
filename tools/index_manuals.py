@@ -11,12 +11,12 @@ def main():
     changed = []
     for code in ('nl', 'en', 'de', 'fr', 'es'):
         path = ROOT/'docs/HANDLEIDING.md' if code == 'nl' else ROOT/'docs/manual'/(code+'.md')
-        source = path.read_text()
+        source = path.read_text('utf-8')
         indexed = index_manual(source, code)
         if indexed != source:
             changed.append(str(path.relative_to(ROOT)))
             if '--check' not in sys.argv:
-                path.write_text(indexed)
+                path.write_text(indexed, 'utf-8')
         print(f'{code}: {len(topics(indexed))-1} indexed topics')
     if '--check' in sys.argv and changed:
         print('Outdated contents: '+', '.join(changed))

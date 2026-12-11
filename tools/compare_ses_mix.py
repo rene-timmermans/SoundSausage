@@ -98,7 +98,7 @@ def main():
         coverage="This supplied mix and encoding only; intermediate pan positions, other gains, fades and effects remain untested.",
     )
     output = json.dumps(report, indent=2, ensure_ascii=False) + "\n"
-    args.out.write_text(output)
+    args.out.write_text(output, 'utf-8')
     print(output, end="")
 
 

@@ -228,7 +228,7 @@ class MarkerStorageTests(unittest.TestCase):
         manager=Recovery()
         try:
             manager.checkpoint(doc,session)
-            record=json.loads(manager.path.read_text());record['version']=2
+            record=json.loads(manager.path.read_text('utf-8'));record['version']=2
             record['session'].pop('metadata')
             manager.path.write_text(json.dumps(record))
             recovered,recovered_session,_,_=restore(manager.owner)

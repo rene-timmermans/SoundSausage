@@ -36,6 +36,7 @@ def positions(chunks):
 
 
 class StorageTests(unittest.TestCase):
+    @unittest.skipIf(sys.platform == 'win32', 'the memory check reads resident size through the Unix resource module')
     def test_long_workflow_keeps_resident_memory_bounded(self):
         with tempfile.TemporaryDirectory(dir=ROOT/'build') as folder:
             result=subprocess.run([sys.executable,str(ROOT/'tools/check_large_audio_memory.py')],
@@ -62,6 +63,7 @@ class StorageTests(unittest.TestCase):
         doc.convert_sample_rate(1000)
         self.assertEqual(positions(doc.metadata),[12]);self.assertEqual(doc.frames,13)
 
+    @unittest.skipIf(sys.platform == 'win32', 'XDG_DATA_HOME and unprivileged symlinks are Linux-only')
     def test_work_folder_on_a_symlinked_data_drive_can_be_recovered(self):
         with tempfile.TemporaryDirectory(dir=ROOT/'build') as folder:
             folder=Path(folder);target=folder/'disk';target.mkdir()

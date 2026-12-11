@@ -83,7 +83,10 @@ Invoke-Cl @("/LD", "/Ithird_party\vst3", "native\vst3_host.cpp", "third_party\vs
 # A windowless helper: Qt starts it with pipes and no console may flash up.
 Invoke-Cl @("native\wasapi_loopback.cpp", "/Febuild\soundsausage-loopback.exe",
             "/link", "ole32.lib", "user32.lib", "/SUBSYSTEM:WINDOWS", "/ENTRY:mainCRTStartup")
-Remove-Item build\soundsausage_*.lib, build\soundsausage_*.exp -ErrorAction SilentlyContinue
+# The test gain plug-in for the self-test (never packaged: the spec skips vst3-test*).
+Invoke-Cl @("/LD", "/Ithird_party\vst3", "tests\fixtures\vst3_gain.cpp", "third_party\vst3\pluginterfaces\base\funknown.cpp",
+            "/Febuild\vst3-test-gain.vst3", "/link", "user32.lib")
+Remove-Item build\soundsausage_*.lib, build\soundsausage_*.exp, build\vst3-test-gain.lib, build\vst3-test-gain.exp -ErrorAction SilentlyContinue
 Write-Host "Native parts ready in build\"
 if ($NativeOnly) { exit 0 }
 

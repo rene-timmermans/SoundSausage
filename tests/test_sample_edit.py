@@ -148,10 +148,16 @@ class SampleEditGuiTests(unittest.TestCase):
             with self.subTest(channel=channel):
                 first = self.point(320, channel)
                 QTest.mouseMove(self.wave, first, 5)
+                # Windows moves the real cursor; its move event arrives through the event loop.
+                for _ in range(200):
+                    if self.wave._sample_hover == (320, channel):
+                        break
+                    QTest.qWait(10)
                 self.assertEqual(self.wave._sample_hover, (320, channel))
                 self.wave.grab()  # Paint the compact markers and hover highlight.
                 QTest.mousePress(self.wave, Qt.MouseButton.LeftButton, pos=first)
                 QTest.mouseMove(self.wave, first+QPoint(25, -30), 5)
+                QTest.qWait(50)
                 np.testing.assert_array_equal(doc.read(), self.data)
                 self.wave.grab()  # Paint the preview without changing neighbouring samples.
                 QTest.mouseRelease(self.wave, Qt.MouseButton.LeftButton, pos=first+QPoint(25, -30))

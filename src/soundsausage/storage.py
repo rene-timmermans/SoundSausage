@@ -242,8 +242,7 @@ def seal(array, *, checked=False):
     lease = lease_of(array)
     if lease is not None:
         root_array(array).flush()
-        with open(lease.path, "rb") as file:
-            os.fsync(file.fileno())
+        paths.fsync_file(lease.path)
         release_pages(array)
     array.flags.writeable = False
     return array

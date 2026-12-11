@@ -81,6 +81,12 @@ def unlock(file):
         fcntl.flock(file, fcntl.LOCK_UN)
 
 
+def fsync_file(path):
+    """Flush a closed file to disk. Windows only flushes through a handle that may write."""
+    with open(path, "r+b" if WINDOWS else "rb") as file:
+        os.fsync(file.fileno())
+
+
 def fsync_directory(path):
     """Make a rename durable. Windows has no directory handles for this; NTFS journals the rename."""
     if WINDOWS:

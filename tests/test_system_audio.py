@@ -51,7 +51,7 @@ class SystemAudioTests(unittest.TestCase):
         fixture.write_text(script or '''import sys,time,struct
 from pathlib import Path
 while True:
-    value=float(Path(sys.argv[1]).read_text())
+    value=float(Path(sys.argv[1]).read_text('utf-8'))
     sys.stdout.buffer.write(struct.pack('ff',value,-value)*240)
     sys.stdout.buffer.flush()
     time.sleep(.005)
