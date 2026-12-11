@@ -13,6 +13,7 @@
 #include <windows.h>
 // initguid.h first: this file then defines the property keys and format GUIDs it uses.
 #include <initguid.h>
+#include <propkeydef.h>
 #include <audioclient.h>
 #include <functiondiscoverykeys_devpkey.h>
 #include <ksmedia.h>
