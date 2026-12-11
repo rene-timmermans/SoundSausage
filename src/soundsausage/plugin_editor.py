@@ -1,6 +1,8 @@
 """Native plug-in window, created only inside the isolated helper process."""
 import os
 
+from . import paths
+
 
 def key_message(event):
     # Steinberg keycodes.h, pinned with the other SDK interfaces. Ctrl maps to
@@ -26,9 +28,14 @@ def key_message(event):
 
 class Editor:
     def __init__(self, plugin, name):
-        if not os.environ.get('DISPLAY'):
-            raise ValueError('Custom plug-in windows require an X11 or XWayland display. Parameter controls remain available.')
-        os.environ['QT_QPA_PLATFORM'] = 'xcb'
+        if paths.WINDOWS:
+            # The plug-in view becomes a child of a real HWND, also when the editor itself runs offscreen.
+            os.environ['QT_QPA_PLATFORM'] = 'windows'
+        else:
+            # Linux plug-in editors embed into an X11 window, also under Wayland (XWayland).
+            if not os.environ.get('DISPLAY'):
+                raise ValueError('Custom plug-in windows require an X11 or XWayland display. Parameter controls remain available.')
+            os.environ['QT_QPA_PLATFORM'] = 'xcb'
         from PySide6.QtWidgets import QApplication, QWidget
         from PySide6.QtCore import Qt
         self.app = QApplication.instance() or QApplication([])

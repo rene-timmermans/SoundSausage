@@ -51,13 +51,14 @@ class SystemAudioTests(unittest.TestCase):
         fixture.write_text(script or '''import sys,time,struct
 from pathlib import Path
 while True:
-    value=float(Path(sys.argv[1]).read_text())
+    value=float(Path(sys.argv[1]).read_text('utf-8'))
     sys.stdout.buffer.write(struct.pack('ff',value,-value)*240)
     sys.stdout.buffer.flush()
     time.sleep(.005)
 ''')
         return patch('soundsausage.system_audio.capture_command', return_value=(sys.executable, ['-u', str(fixture), str(self.marker)]))
 
+    @patch('soundsausage.paths.WINDOWS',False)
     def test_resolves_named_monitor_and_never_guesses_or_uses_default_microphone(self):
         with patch('soundsausage.system_audio.utility',return_value='/usr/bin/parec'), patch('soundsausage.system_audio.query',side_effect=[
                 {'default_sink_name':'main'}, [{'name':'other','monitor_source':'wrong'},
@@ -70,6 +71,7 @@ while True:
             with patch('soundsausage.system_audio.utility',return_value='parec'), patch('soundsausage.system_audio.query',side_effect=[info,sinks]):
                 with self.assertRaises(AudioError): SystemOutputDevice.resolve()
 
+    @patch('soundsausage.paths.WINDOWS',False)
     def test_query_uses_json_no_shell_and_reports_unavailable_server_or_utilities(self):
         with patch('soundsausage.system_audio.utility',return_value='/usr/bin/pactl'), patch('soundsausage.system_audio.subprocess.run') as run:
             run.return_value.stdout = json.dumps({'default_sink_name':'main'}).encode()
@@ -82,6 +84,27 @@ while True:
         with patch('soundsausage.system_audio.shutil.which',return_value=None):
             with self.assertRaisesRegex(AudioError,'client utilities'): SystemOutputDevice.resolve()
 
+    @patch('soundsausage.paths.WINDOWS',True)
+    def test_windows_resolves_the_default_playback_device_through_the_loopback_helper(self):
+        helper='C:/SoundSausage/build/soundsausage-loopback.exe'
+        with patch('soundsausage.system_audio.loopback_program',return_value=helper), patch('soundsausage.system_audio.subprocess.run') as run:
+            run.return_value.stdout=json.dumps({'id':'{0.0.0.00000000}.{abc}','name':'Speakers'}).encode()
+            device=SystemOutputDevice.resolve()
+            self.assertEqual(run.call_args.args[0],[helper,'--describe'])
+            self.assertEqual(device.monitor,'{0.0.0.00000000}.{abc}');self.assertIn('Speakers',device.description())
+            for failure in (subprocess.TimeoutExpired('loopback',5),OSError('no audio service'),subprocess.CalledProcessError(1,'loopback')):
+                run.side_effect=failure
+                with self.assertRaisesRegex(AudioError,'Windows sound settings'):SystemOutputDevice.resolve()
+            run.side_effect=None
+            for value in ({},{'id':''},{'id':'a\nb'},[]):
+                run.return_value.stdout=json.dumps(value).encode()
+                with self.assertRaisesRegex(AudioError,'Windows sound settings'):SystemOutputDevice.resolve()
+        with patch('soundsausage.system_audio.paths.native_program',return_value=self.path/'missing.exe'):
+            with self.assertRaisesRegex(AudioError,'loopback helper'):SystemOutputDevice.resolve()
+        fmt=input_format(self.device,44100,1,1)
+        with patch('soundsausage.system_audio.loopback_program',return_value='loop.exe'):
+            self.assertEqual(capture_command(self.device,fmt),('loop.exe',['--device','output.monitor','--rate','44100']))
+
     def test_preference_is_persistent_and_works_without_any_microphone(self):
         with patch.object(self.devices,'inputs',return_value=[]), patch.object(SystemOutputDevice,'resolve',return_value=self.device) as resolve:
             self.assertIs(self.devices.input(),self.device)
@@ -89,6 +112,7 @@ while True:
             self.assertEqual(restored.input_id,SYSTEM_OUTPUT); self.assertIs(restored.input(),self.device)
             restored.deleteLater(); self.assertEqual(resolve.call_count,2)
 
+    @patch('soundsausage.paths.WINDOWS',False)
     def test_float_stereo_format_keeps_mono_channel_selection_and_explicit_process_arguments(self):
         for rate in (1000,44100,48000,384000):
             fmt=input_format(self.device,rate,1,1)

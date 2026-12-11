@@ -21,7 +21,7 @@ def canonical(source):
 def build():
     rows={}
     for path in sorted((ROOT/'tools/translations').glob('*.txt')):
-        for line in path.read_text().splitlines():
+        for line in path.read_text('utf-8').splitlines():
             if not line or line.startswith('#'):continue
             parts=line.split('|||')
             if len(parts) not in (5,6):raise ValueError(f'{path}: invalid field count: {line}')
@@ -31,9 +31,9 @@ def build():
             if source in rows and rows[source]!=row:raise ValueError(f'Conflicting translation: {source}')
             rows[source]=row
     identity_path=ROOT/'tools/translations/identity.json'
-    identity=set(json.loads(identity_path.read_text())) if identity_path.exists() else set()
+    identity=set(json.loads(identity_path.read_text('utf-8'))) if identity_path.exists() else set()
     ignore_path=ROOT/'tools/translations/ignore.json'
-    ignored=set(json.loads(ignore_path.read_text())) if ignore_path.exists() else set()
+    ignored=set(json.loads(ignore_path.read_text('utf-8'))) if ignore_path.exists() else set()
     records=extract();missing=[];nested={};catalogues={lang:{} for lang in ('en',*LANGS)}
     for source in {r['source'] for r in records}|set(rows):
         if source in ignored:continue
@@ -66,9 +66,9 @@ def build():
                    "{0} Hz · {1} · {2}": [1, 2], "{0} Line Point": [0],
                    "{0} by {1}; click to add or drag points, Delete to remove": [0, 1]})
     OUT.mkdir(parents=True,exist_ok=True)
-    for lang,data in catalogues.items():(OUT/(lang+'.json')).write_text(json.dumps(data,ensure_ascii=False,indent=2,sort_keys=True)+'\n')
-    (OUT/'nested.json').write_text(json.dumps(nested,ensure_ascii=False,indent=2,sort_keys=True)+'\n')
-    (ROOT/'build/ui-missing-translations.json').write_text(json.dumps(sorted(missing),ensure_ascii=False,indent=2)+'\n')
+    for lang,data in catalogues.items():(OUT/(lang+'.json')).write_text(json.dumps(data,ensure_ascii=False,indent=2,sort_keys=True)+'\n','utf-8')
+    (OUT/'nested.json').write_text(json.dumps(nested,ensure_ascii=False,indent=2,sort_keys=True)+'\n','utf-8')
+    (ROOT/'build/ui-missing-translations.json').write_text(json.dumps(sorted(missing),ensure_ascii=False,indent=2)+'\n','utf-8')
     print(f'{len(catalogues["en"])} translated source forms, {len(missing)} missing')
     return missing
 

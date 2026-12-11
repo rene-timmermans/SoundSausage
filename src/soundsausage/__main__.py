@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QApplication
 from .window import MainWindow
 from .theme import install_theme
 from .icons import application_icon
+from . import paths
 
 
 def main():
@@ -24,6 +25,10 @@ def main():
     args = parser.parse_args()
     if args.screenshot or args.selftest or args.audio_selftest or args.input_selftest or args.duplex_selftest or args.system_audio_selftest:
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    if paths.WINDOWS:
+        # Own taskbar group and icon, the same identity as the Start menu shortcut of the installer.
+        import ctypes
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("SoundSausage.SoundSausage")
     app = QApplication([sys.argv[0]])
     app.setApplicationName("SoundSausage")
     app.setDesktopFileName("soundsausage")

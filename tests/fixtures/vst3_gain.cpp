@@ -9,8 +9,16 @@
 #include <algorithm>
 #include <cstdlib>
 #include <cstring>
+#ifdef _WIN32
+#define NOMINMAX
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#define FIXTURE_EXPORT extern "C" __declspec(dllexport)
+#else
 #include <dlfcn.h>
 #include <unistd.h>
+#define FIXTURE_EXPORT extern "C"
+#endif
 using namespace Steinberg;
 using namespace Steinberg::Vst;
 static FUID classId(0xABCDEF01, 0x12345678, 0x10203040, 0x55667788);
@@ -212,7 +220,11 @@ public:
     if (crash > .99)
       std::abort();
     if (slow > .99)
+#ifdef _WIN32
+      Sleep(5000);
+#else
       usleep(5000000);
+#endif
     for (int c = 0; c < 2; c++)
       for (int i = 0; i < data.numSamples; i++)
         data.outputs[0].channelBuffers32[c][i] =
@@ -269,6 +281,55 @@ public:
   IPlugView *PLUGIN_API createView(FIDString) override;
 };
 
+#ifdef _WIN32
+// A real child HWND with its own timer on the helper's message loop.
+// The fixture requests a resize, then edits its gain; no host UI code is reused.
+class View final : public IPlugView {
+  uint32 refs=1; Gain* owner; IPlugFrame* frame=nullptr; HWND window=nullptr; int ticks=0;
+  ViewRect area{0,0,320,180};
+  static void CALLBACK tick(HWND handle, UINT, UINT_PTR, DWORD) {
+    auto* view=reinterpret_cast<View*>(GetWindowLongPtrW(handle,GWLP_USERDATA));
+    if (!view) return;
+    if (++view->ticks==1) { ViewRect next(0,0,400,220);view->frame->resizeView(view,&next); }
+    else { KillTimer(handle,1);view->owner->editFromUi(.75); }
+  }
+public:
+  View(Gain* gain):owner(gain) { owner->addRef(); }
+  ~View() { removed(); owner->release(); }
+  uint32 PLUGIN_API addRef() override { return ++refs; }
+  uint32 PLUGIN_API release() override { auto count=--refs; if (!count) delete this; return count; }
+  tresult PLUGIN_API queryInterface(const TUID id, void** out) override {
+    *out=nullptr;
+    if (equal(id,IPlugView::iid)||equal(id,FUnknown::iid)) *out=static_cast<IPlugView*>(this);
+    if (*out) { addRef(); return kResultOk; } return kNoInterface;
+  }
+  tresult PLUGIN_API isPlatformTypeSupported(FIDString type) override { return !strcmp(type,kPlatformTypeHWND)?kResultTrue:kResultFalse; }
+  tresult PLUGIN_API attached(void* parent,FIDString type) override {
+    if (!parent || isPlatformTypeSupported(type)!=kResultTrue || !frame) return kResultFalse;
+    window=CreateWindowExW(0,L"STATIC",L"",WS_CHILD|WS_VISIBLE,0,0,320,180,(HWND)parent,nullptr,nullptr,nullptr);
+    if (!window) return kResultFalse;
+    SetWindowLongPtrW(window,GWLP_USERDATA,reinterpret_cast<LONG_PTR>(this));
+    SetTimer(window,1,20,tick);return kResultOk;
+  }
+  tresult PLUGIN_API removed() override {
+    if (window) { KillTimer(window,1);SetWindowLongPtrW(window,GWLP_USERDATA,0);DestroyWindow(window);window=nullptr; }
+    return kResultOk;
+  }
+  tresult PLUGIN_API onWheel(float) override { return kResultFalse; }
+  tresult PLUGIN_API onKeyDown(char16,int16,int16) override { owner->editFromUi(.375);return kResultTrue; }
+  tresult PLUGIN_API onKeyUp(char16,int16,int16) override { return kResultTrue; }
+  tresult PLUGIN_API getSize(ViewRect* size) override { *size=area;return kResultOk; }
+  tresult PLUGIN_API onSize(ViewRect* size) override {
+    area=*size;
+    if (window) MoveWindow(window,0,0,area.getWidth(),area.getHeight(),TRUE);
+    return kResultOk;
+  }
+  tresult PLUGIN_API onFocus(TBool) override { return kResultOk; }
+  tresult PLUGIN_API setFrame(IPlugFrame* next) override { frame=next;return kResultOk; }
+  tresult PLUGIN_API canResize() override { return kResultTrue; }
+  tresult PLUGIN_API checkSizeConstraint(ViewRect*) override { return kResultOk; }
+};
+#else
 // A real X11 child plus independent Linux timer and descriptor callbacks.
 // The fixture edits its gain and requests a resize; no host UI code is reused.
 class View final : public IPlugView, public Linux::ITimerHandler, public Linux::IEventHandler {
@@ -330,6 +391,7 @@ public:
   tresult PLUGIN_API canResize() override { return kResultTrue; }
   tresult PLUGIN_API checkSizeConstraint(ViewRect*) override { return kResultOk; }
 };
+#endif
 IPlugView* Gain::createView(FIDString kind) { return !strcmp(kind,ViewType::kEditor)?new View(this):nullptr; }
 class Factory final : public IPluginFactory {
 public:
@@ -369,15 +431,26 @@ public:
     return result;
   }
 };
-extern "C" bool ModuleEntry(void *) {
+#ifdef _WIN32
+FIXTURE_EXPORT bool InitDll() {
   entered = true;
   return true;
 }
-extern "C" bool ModuleExit() {
+FIXTURE_EXPORT bool ExitDll() {
   entered = false;
   return true;
 }
-extern "C" IPluginFactory *GetPluginFactory() {
+#else
+FIXTURE_EXPORT bool ModuleEntry(void *) {
+  entered = true;
+  return true;
+}
+FIXTURE_EXPORT bool ModuleExit() {
+  entered = false;
+  return true;
+}
+#endif
+FIXTURE_EXPORT IPluginFactory *GetPluginFactory() {
   static Factory factory;
   return entered ? &factory : nullptr;
 }

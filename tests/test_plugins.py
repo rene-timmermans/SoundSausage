@@ -4,7 +4,6 @@ import json
 import os
 from pathlib import Path
 import shutil
-import subprocess
 import tempfile
 import time
 import unittest
@@ -22,6 +21,7 @@ from soundsausage.mixing import SessionStream
 from soundsausage.plugins_ui import PluginDialog
 from soundsausage.document import Document
 from soundsausage.recovery import Recovery,restore
+from native_build import vst3_fixture, PLUGIN_SUFFIX, PLUGIN_ARCHITECTURE, WINDOWS
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -30,15 +30,12 @@ class PluginTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.app=QApplication.instance() or QApplication([])
-        cls.binary=ROOT/'build/vst3-test-gain.so'
-        subprocess.run(['c++','-std=c++20','-O2','-fPIC','-shared','-Ithird_party/vst3',
-            'tests/fixtures/vst3_gain.cpp','third_party/vst3/pluginterfaces/base/funknown.cpp','-o',str(cls.binary)],cwd=ROOT,check=True)
-        cls.auxiliary=ROOT/'build/vst3-test-auxiliary.so'
-        cls.required_auxiliary=ROOT/'build/vst3-test-required-auxiliary.so'
-        for binary,extra in ((cls.auxiliary,[]),(cls.required_auxiliary,['-DSOUNDSAUSAGE_TEST_REQUIRED_AUX'])):
-            subprocess.run(['c++','-std=c++20','-O2','-fPIC','-shared','-Ithird_party/vst3',
-                '-DSOUNDSAUSAGE_TEST_AUX_BUSES',*extra,'tests/fixtures/vst3_gain.cpp',
-                'third_party/vst3/pluginterfaces/base/funknown.cpp','-o',str(binary)],cwd=ROOT,check=True)
+        cls.binary=ROOT/('build/vst3-test-gain'+PLUGIN_SUFFIX)
+        vst3_fixture(cls.binary)
+        cls.auxiliary=ROOT/('build/vst3-test-auxiliary'+PLUGIN_SUFFIX)
+        cls.required_auxiliary=ROOT/('build/vst3-test-required-auxiliary'+PLUGIN_SUFFIX)
+        for binary,extra in ((cls.auxiliary,[]),(cls.required_auxiliary,['SOUNDSAUSAGE_TEST_REQUIRED_AUX'])):
+            vst3_fixture(binary,'SOUNDSAUSAGE_TEST_AUX_BUSES',*extra)
     def setUp(self):
         self.folder=tempfile.TemporaryDirectory();self.path=Path(self.folder.name)
         self.env=patch.dict(os.environ,{'SOUNDSAUSAGE_PLUGIN_REGISTRY':str(self.path/'registry.json'),
@@ -48,8 +45,8 @@ class PluginTests(unittest.TestCase):
     def tearDown(self):self.env.stop();self.folder.cleanup()
 
     def test_bundle_scan_metadata_and_stereo_audio_cross_real_vst3_abi(self):
-        bundle=self.path/'Gain.vst3/Contents/x86_64-linux';bundle.mkdir(parents=True)
-        shutil.copy2(self.binary,bundle/'Gain.so');entry=scan_plugin(bundle.parents[1])[0]
+        bundle=self.path/'Gain.vst3/Contents'/PLUGIN_ARCHITECTURE;bundle.mkdir(parents=True)
+        shutil.copy2(self.binary,bundle/('Gain'+PLUGIN_SUFFIX));entry=scan_plugin(bundle.parents[1])[0]
         self.assertEqual(entry['name'],'SoundSausage Test Gain')
         processor=PluginProcess(self.settings,48000)
         try:
@@ -149,9 +146,9 @@ class PluginTests(unittest.TestCase):
             self.assertEqual(settings['values']['0'],.75);self.assertTrue(settings['state'])
         finally:dialog.close_processor();dialog.reject();dialog.deleteLater();self.app.processEvents()
 
-    @unittest.skipUnless(os.environ.get('SOUNDSAUSAGE_PLUGIN_UI_TEST')=='1','Native X11 window check is enabled on the distribution runners.')
+    @unittest.skipUnless(os.environ.get('SOUNDSAUSAGE_PLUGIN_UI_TEST')=='1','Native window check is enabled on the CI runners.')
     def test_custom_window_runs_native_callbacks_resizes_and_saves_changes(self):
-        self.assertTrue(os.environ.get('DISPLAY'),'Run the plug-in window checks under Xvfb.')
+        if not WINDOWS:self.assertTrue(os.environ.get('DISPLAY'),'Run the plug-in window checks under Xvfb.')
         processor=PluginProcess(self.settings,8000)
         try:
             processor.open_editor();deadline=time.monotonic()+4
@@ -181,6 +178,6 @@ class PluginTests(unittest.TestCase):
     def test_unregistered_project_cannot_supply_an_executable_path(self):
         with self.assertRaisesRegex(ValueError,'Unknown plug-in setting'):
             PluginProcess(dict(self.settings,path=str(self.binary)),8000)
-        broken=self.path/'broken.so';broken.write_text('not a shared object')
+        broken=self.path/('broken'+PLUGIN_SUFFIX);broken.write_text('not a shared object')
         with self.assertRaises(ValueError):scan_plugin(broken)
         self.assertEqual(list(read_registry()),[self.entry['id']])

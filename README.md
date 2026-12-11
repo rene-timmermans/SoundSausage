@@ -6,11 +6,11 @@
 
 Een intuïtieve, eenvoudig te gebruiken audio-editor met alle tools op de plek waar je ze verwacht.
 
-Bewerk losse opnamen of combineer meerdere sporen. De interface volgt je eigen Linux-thema en accentkleur.
+Bewerk losse opnamen of combineer meerdere sporen. Voor Linux en Windows; de interface volgt je eigen thema en accentkleur.
 
 ![SoundSausage in golfvormweergave](docs/screenshots/layout-previews/dark-waveform.png)
 
-De huidige versie is **1.4.0**.
+De huidige versie is **1.5.0**.
 
 ## Wat het kan
 
@@ -23,7 +23,7 @@ De huidige versie is **1.4.0**.
 - Tijdens afspelen naar een andere plek springen door op de golfvorm of tijdliniaal te klikken.
 - Transport, grote klok, selectie- en weergavetijden en een stereometer met dB-schaal en piekindicatie.
 - Begin, Einde en Lengte van de selectie en het zichtbare bereik rechtstreeks instellen met tijdinvoer.
-- Lichte en donkere Linux-thema's, de accentkleur van het bureaublad en vensters die met taal en lettergrootte meegroeien.
+- Lichte en donkere thema's van Linux en Windows, de accentkleur van het bureaublad en vensters die met taal en lettergrootte meegroeien.
 
 **Opnemen en bewerken**
 
@@ -54,7 +54,7 @@ De huidige versie is **1.4.0**.
 
 - Tot 32 sporen combineren; clips verplaatsen, trimmen en dupliceren, met volume, pan, mute en solo.
 - Volume- en panlijnen tekenen op clips en realtime spoorketens bewerken, met volgorde, bypass en uitklank.
-- Native Linux VST3-, LV2- en LADSPA-effecten gebruiken, met eigen plug-invensters waar ondersteund.
+- VST3-effecten gebruiken, op Linux ook LV2 en LADSPA, met eigen plug-invensters waar ondersteund.
 - Plug-ininstellingen in het project bewaren en gerapporteerde plug-invertraging automatisch compenseren bij afspelen en eindmix.
 - Andere sporen beluisteren tijdens opnemen, met samen pauzeren en stoppen, opnamekalibratie en automatische klokdriftcorrectie.
 - Punch-in/out: een passage opnieuw opnemen met voorloop en korte overgangen, met behoud van de oorspronkelijke audio.
@@ -75,7 +75,7 @@ Lees de [handleiding](docs/HANDLEIDING.md) voor de bediening en praktische uitle
 
 ## Installeren
 
-Download het pakket voor jouw distributie bij de nieuwste
+Download het pakket voor jouw systeem bij de nieuwste
 [release](https://github.com/rene-timmermans/SoundSausage/releases/latest).
 De pakketbeheerder installeert de benodigde onderdelen automatisch mee; een compiler is niet nodig.
 Daarna staat SoundSausage in het toepassingenmenu, of start je het met `soundsausage`.
@@ -92,6 +92,12 @@ De pakketten zijn voor **x86-64 / amd64** en worden bij iedere release gebouwd, 
 Ubuntu 24.04 en Debian 12 worden niet ondersteund. Op Ubuntu moet de universe-pakketbron ingeschakeld zijn.
 Zie [installeren](docs/INSTALLEREN.md) voor meer uitleg en bouwen vanuit de broncode.
 
+**Windows 10 en 11 (64-bit):** start `soundsausage-<versie>-windows-x64-setup.exe`. Standaard
+installeert SoundSausage alleen voor jou, zonder beheerdersrechten; verwijderen gaat via
+**Instellingen → Apps**. Wil je niets installeren, pak dan `soundsausage-<versie>-windows-x64.zip`
+uit en start `SoundSausage.exe`. Het programma is (nog) niet digitaal ondertekend: kies bij de
+SmartScreen-melding **Meer informatie → Toch uitvoeren**.
+
 ## Taal
 
 SoundSausage is er in het Nederlands, Engels, Duits, Frans en Spaans.
@@ -101,6 +107,8 @@ de keuze blijft bij de volgende start bewaard. De volledige handleidingen zijn o
 [Français](docs/manual/fr.md) en [Español](docs/manual/es.md).
 
 ## Wat er nieuw is
+
+**[1.5.0](https://github.com/rene-timmermans/SoundSausage/releases/tag/v1.5.0)** SoundSausage is er nu ook voor Windows, met VST3-effecten en opnemen van systeemgeluid.
 
 **[1.4.0](https://github.com/rene-timmermans/SoundSausage/releases/tag/v1.4.0)** Bij **Openen** kun je via **Recente locaties** terug naar de tien laatst bezochte mappen.
 

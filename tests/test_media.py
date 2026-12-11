@@ -120,7 +120,7 @@ class MediaTests(unittest.TestCase):
         with self.assertRaises(AudioError):read_mp3(bad)
         bad.write_bytes(b'ID3\x04\x00\x00\x08\x00\x00\x00')
         with self.assertRaisesRegex(AudioError,'16 MiB'):read_mp3(bad)
-        with patch('soundsausage.media.shutil.which',return_value=None),self.assertRaisesRegex(AudioError,'requires'):write_mp3(self.path/'missing.mp3',signal(),44100)
+        with patch('soundsausage.media.paths.program',return_value=None),self.assertRaisesRegex(AudioError,'requires'):write_mp3(self.path/'missing.mp3',signal(),44100)
 
 
 class MediaGuiTests(unittest.TestCase):

@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import select
+import socket
 import struct
 import subprocess
 import sys
@@ -12,7 +13,7 @@ import time
 
 import numpy as np
 from .audio import AudioError
-from . import storage
+from . import storage, paths
 
 MAX_MESSAGE=3*1024*1024
 
@@ -37,8 +38,32 @@ class Pipe:
         self.read_fd=self.write_fd=-1
 
 
+class SocketPipe:
+    """Windows transport: select() there works only on sockets, and pass_fds does not exist."""
+    def __init__(self,sock):
+        self.sock=sock;self.read_fd=sock.fileno()
+    def fileno(self):return self.sock.fileno()
+    def recv(self,count):
+        self.sock.settimeout(None)
+        return self.sock.recv(count)
+    def sendall(self,data):
+        self.sock.settimeout(3)
+        try:self.sock.sendall(data)
+        except TimeoutError as error:raise AudioError('The plug-in stopped reading.') from error
+    def close(self):
+        try:self.sock.close()
+        except OSError:pass
+        self.read_fd=-1
+
+
+def worker_command(*arguments):
+    """The helper is this Python with the worker module; the Windows program starts itself."""
+    if paths.FROZEN:return [sys.executable,'--plugin-worker',*arguments]
+    return [sys.executable,'-m','soundsausage.plugin_worker',*arguments]
+
+
 def registry_path():
-    config=Path(os.environ.get('XDG_CONFIG_HOME',str(Path.home()/'.config')))/'SoundSausage/plugin-registry.json'
+    config=paths.config_home()/'SoundSausage/plugin-registry.json'
     return Path(os.environ.get('SOUNDSAUSAGE_PLUGIN_REGISTRY',str(config)))
 
 
@@ -78,6 +103,13 @@ def save_registry(value):
 
 def plugin_binary(path):
     path=Path(path).resolve()
+    if paths.WINDOWS:
+        # Windows: a single-file .vst3 DLL, or a bundle folder with Contents\x86_64-win\<name>.vst3.
+        if path.is_file() and path.suffix.lower()=='.vst3':return path
+        if path.is_dir() and path.suffix.lower()=='.vst3':
+            choices=sorted(p for p in (path/'Contents/x86_64-win').glob('*.vst3') if p.is_file())
+            if len(choices)==1:return choices[0]
+        raise AudioError('Choose a 64-bit Windows VST3 plug-in (.vst3).')
     if path.is_file() and path.suffix=='.so':return path
     if path.is_dir() and path.suffix.lower()=='.vst3':
         choices=sorted((path/'Contents/x86_64-linux').glob('*.so'))
@@ -114,13 +146,30 @@ def receive(sock,timeout=3,poll=None,poll_interval=.05):
 
 class Helper:
     def __init__(self):
+        if paths.WINDOWS:
+            self._start_windows();return
         parent_read,child_write=os.pipe();child_read,parent_write=os.pipe()
         self.sock=Pipe(parent_read,parent_write)
         try:
-            self.process=subprocess.Popen([sys.executable,'-m','soundsausage.plugin_worker',str(child_read),str(child_write)],
+            self.process=subprocess.Popen(worker_command(str(child_read),str(child_write)),
                 pass_fds=(child_read,child_write),stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         except Exception:self.sock.close();raise
         finally:os.close(child_read);os.close(child_write)
+
+    def _start_windows(self):
+        # A private connected socket pair; the child end is duplicated into the
+        # helper (WSADuplicateSocket) and handed over on its standard input.
+        parent,child=socket.socketpair()
+        self.sock=SocketPipe(parent)
+        try:
+            self.process=subprocess.Popen(worker_command('-'),stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,creationflags=paths.NO_WINDOW)
+            try:
+                shared=child.share(self.process.pid)
+                self.process.stdin.write(struct.pack('<I',len(shared))+shared);self.process.stdin.close()
+            except Exception:self.process.kill();self.process.wait();raise
+        except Exception:self.sock.close();raise
+        finally:child.close()
 
     def request(self,value,timeout=3,poll=None):
         try:

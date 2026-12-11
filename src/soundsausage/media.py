@@ -3,14 +3,14 @@ from contextlib import contextmanager
 from io import BytesIO
 import os
 from pathlib import Path
-import selectors
-import shutil
+from queue import Empty, Queue
 import stat
 import subprocess
 import tempfile
+from threading import Thread
 
 from .audio import AudioError, AudioFile, read_wav, write_wav, validate_audio
-from . import storage, id3_metadata
+from . import storage, id3_metadata, paths
 from .metadata import MAX_METADATA_BYTES
 from .operations import _current, operation, progress
 
@@ -36,34 +36,42 @@ def _stage(label):
         yield
 
 
+def _pump(stream,blocks):
+    # A reader thread works on every platform; Windows cannot select() on pipes.
+    try:
+        while block:=stream.read1(65536):blocks.put(block)
+    except (OSError,ValueError):pass
+    finally:blocks.put(None)
+
+
 def _ffmpeg(arguments,seconds,label):
-    executable=shutil.which('ffmpeg')
+    executable=paths.program('ffmpeg')
     if executable is None:
         raise AudioError('MP3 support requires FFmpeg and Mutagen. Install the application dependencies.')
     total=max(1,round(seconds*1000000));done=0;pending=b'';errors=[]
     progress(0,total,label)
     command=[executable,'-nostdin','-hide_banner','-loglevel','error','-nostats',
              '-progress','pipe:1','-y',*arguments]
-    process=subprocess.Popen(command,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,bufsize=0)
+    process=subprocess.Popen(command,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
+                             creationflags=paths.NO_WINDOW)
+    blocks=Queue();reader=Thread(target=_pump,args=(process.stdout,blocks),name='soundsausage-ffmpeg',daemon=True)
+    reader.start()
     try:
-        os.set_blocking(process.stdout.fileno(),False)
-        with selectors.DefaultSelector() as selector:
-            selector.register(process.stdout,selectors.EVENT_READ)
-            while selector.get_map() or process.poll() is None:
-                for key,_ in selector.select(.05):
-                    block=os.read(key.fd,65536)
-                    if not block:
-                        selector.unregister(key.fileobj);continue
-                    pending+=block
-                    lines=pending.split(b'\n');pending=lines.pop()[-16384:]
-                    for raw in lines:
-                        line=raw.decode('utf-8','replace').strip()
-                        if line.startswith('out_time_us='):
-                            try:done=max(done,min(total-1,int(line.split('=',1)[1])))
-                            except ValueError:pass
-                        elif line and '=' not in line:
-                            errors.append(line[-1024:]);errors=errors[-8:]
-                progress(done,total,label)
+        while True:
+            # Short waits keep progress and cancellation responsive while FFmpeg is quiet.
+            try:block=blocks.get(timeout=.05)
+            except Empty:block=b''
+            if block is None:break
+            pending+=block
+            lines=pending.split(b'\n');pending=lines.pop()[-16384:]
+            for raw in lines:
+                line=raw.decode('utf-8','replace').strip()
+                if line.startswith('out_time_us='):
+                    try:done=max(done,min(total-1,int(line.split('=',1)[1])))
+                    except ValueError:pass
+                elif line and '=' not in line:
+                    errors.append(line[-1024:]);errors=errors[-8:]
+            progress(done,total,label)
         if process.wait()!=0:
             detail='\n'.join(errors) or pending.decode('utf-8','replace')[-2048:]
             raise AudioError('MP3 conversion failed: {0}'.format(detail.strip() or 'FFmpeg'))
@@ -73,6 +81,7 @@ def _ffmpeg(arguments,seconds,label):
             process.terminate()
             try:process.wait(timeout=2)
             except subprocess.TimeoutExpired:process.kill();process.wait()
+        reader.join(timeout=2)
         process.stdout.close()
 
 

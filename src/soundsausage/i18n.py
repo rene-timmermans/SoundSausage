@@ -113,6 +113,9 @@ def qt_translation_paths():
     paths=[QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)]
     paths.extend(str(Path(root)/'qt6/translations') for root in
                  QStandardPaths.standardLocations(QStandardPaths.StandardLocation.GenericDataLocation))
+    # The PySide6 wheel (Windows, pip installs) carries the Qt catalogues in its own folder.
+    import PySide6
+    paths.append(str(Path(PySide6.__file__).parent/'translations'))
     return tuple(dict.fromkeys(paths))
 
 

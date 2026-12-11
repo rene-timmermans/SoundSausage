@@ -10,6 +10,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 
 
+@unittest.skipIf(sys.platform=='win32','The Linux package layout; Windows has its own packaging check.')
 class PackagingTests(unittest.TestCase):
     def test_staged_install_runs_from_an_unrelated_directory(self):
         with tempfile.TemporaryDirectory() as temporary:

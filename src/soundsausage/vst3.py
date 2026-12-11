@@ -2,16 +2,16 @@
 import ctypes as C
 from functools import lru_cache
 import json
-from pathlib import Path
 import numpy as np
 from .audio import AudioError
+from . import paths
 
 MAX_STATE = 1024*1024
 
 
 @lru_cache(maxsize=1)
 def library():
-    path=Path(__file__).resolve().parents[2]/'build/libsoundsausage_vst3.so'
+    path=paths.native_library('soundsausage_vst3')
     try: lib=C.CDLL(str(path))
     except OSError as error: raise AudioError('The VST3 host is missing. Reinstall SoundSausage or run make.') from error
     lib.ss_vst_error.restype=C.c_char_p

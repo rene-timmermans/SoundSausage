@@ -7,6 +7,7 @@ import numpy as np
 from .audio import AudioError, validate_audio
 from . import storage
 from .operations import progress
+from . import paths
 
 
 class SrcData(C.Structure):
@@ -19,7 +20,7 @@ class SrcData(C.Structure):
 @lru_cache(maxsize=1)
 def _library():
     try:
-        lib = C.CDLL("libsamplerate.so.0")
+        lib = C.CDLL(str(paths.bundled("samplerate.dll") or "samplerate.dll") if paths.WINDOWS else "libsamplerate.so.0")
     except OSError as error:
         raise AudioError("Sample-rate conversion needs libsamplerate. Install the distribution's libsamplerate package.") from error
     # Public API: https://libsndfile.github.io/libsamplerate/api_full.html

@@ -12,6 +12,11 @@ from soundsausage.project import save_project
 from soundsausage.window import MainWindow
 
 
+
+def same(path):
+    """One spelling per folder: Qt writes forward slashes, and Windows temp paths may use 8.3 names."""
+    return str(Path(path).resolve())
+
 class OpenLocationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -20,7 +25,7 @@ class OpenLocationTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
-        self.root = Path(temporary.name)
+        self.root = Path(temporary.name).resolve()  # long names, as the program stores them
         self.ini = str(self.root / "ui.ini")
         self.window = MainWindow(no_audio=True, ui_settings=self.settings())
         self.addCleanup(self.window.deleteLater)
@@ -62,12 +67,12 @@ class OpenLocationTests(unittest.TestCase):
         self.assertIn("*.mp3", first["filters"][0])
         self.assertEqual(self.window.document.path, wave)
         second = self.open_from_action("open_session", project)
-        self.assertEqual(second["start"], str(wave.parent))
+        self.assertEqual(same(second["start"]), same(wave.parent))
         self.assertIn("*.ses", second["filters"][0])
         self.assertEqual(self.window.session.path, project)
         self.assertEqual(self.window.mode, "multitrack")
         third = self.open_from_action("open", project)
-        self.assertEqual(third["start"], str(project.parent))
+        self.assertEqual(same(third["start"]), same(project.parent))
         self.assertEqual(third["filters"], second["filters"])
         self.assertEqual(self.settings().value(OpenFileDialog.settings_key),
                          [str(project.parent), str(wave.parent)])
@@ -79,7 +84,7 @@ class OpenLocationTests(unittest.TestCase):
         for folder in folders:
             dialog.setDirectory(folder)
         dialog.locations.textActivated.emit(folders[3])
-        self.assertEqual(dialog.directory().absolutePath(), folders[3])
+        self.assertEqual(same(dialog.directory().absolutePath()), same(folders[3]))
         QTimer.singleShot(0, dialog.reject)
         self.assertIsNone(dialog.choose_file())
         self.window.ui_settings.sync()
@@ -88,9 +93,9 @@ class OpenLocationTests(unittest.TestCase):
 
         reopened = OpenFileDialog(self.window, "Open Multitrack Session", "All files (*)")
         expected = [folders[i] for i in (11, 10, 9, 8, 7, 6, 5, 4, 2)]
-        self.assertEqual([reopened.locations.itemText(i) for i in range(reopened.locations.count())],
-                         expected)
-        self.assertEqual(reopened.directory().absolutePath(), expected[0])
+        self.assertEqual([same(reopened.locations.itemText(i)) for i in range(reopened.locations.count())],
+                         [same(folder) for folder in expected])
+        self.assertEqual(same(reopened.directory().absolutePath()), same(expected[0]))
 
     def test_cancel_without_browsing_leaves_empty_history(self):
         dialog = OpenFileDialog(self.window, "Open a Waveform", "All files (*)")

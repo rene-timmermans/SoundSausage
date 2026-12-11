@@ -1,5 +1,5 @@
-// Minimal Linux VST3 effect host. Native code runs only in a disposable helper
-// process.
+// Minimal VST3 effect host for Linux and Windows. Native code runs only in a
+// disposable helper process.
 #define INIT_CLASS_IID
 #include "pluginterfaces/base/ibstream.h"
 #include "pluginterfaces/gui/iplugview.h"
@@ -16,18 +16,33 @@
 #include <functional>
 #include <iomanip>
 #include <cstring>
-#include <dlfcn.h>
 #include <map>
 #include <memory>
 #include <stdexcept>
 #include <string>
 #include <sstream>
 #include <vector>
+#ifdef _WIN32
+#define NOMINMAX
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#define SS_EXPORT __declspec(dllexport)
+#else
+#include <dlfcn.h>
 #include <poll.h>
+#define SS_EXPORT
+#endif
 using namespace Steinberg;
 using namespace Steinberg::Vst;
 namespace {
 thread_local std::string error;
+#ifdef _WIN32
+const FIDString editorPlatform = kPlatformTypeHWND;
+const char *editorPlatformError = "This plug-in editor does not support Windows.";
+#else
+const FIDString editorPlatform = kPlatformTypeX11EmbedWindowID;
+const char *editorPlatformError = "This plug-in editor does not support Linux X11/XWayland.";
+#endif
 constexpr size_t maxState = 1024 * 1024;
 bool equal(const TUID id, const FUID &expected) {
   TUID bytes;
@@ -185,8 +200,10 @@ public:
       *obj = static_cast<IHostApplication *>(this);
     else if (equal(id, IComponentHandler::iid))
       *obj = static_cast<IComponentHandler *>(this);
+#ifndef _WIN32
     else if (equal(id, Linux::IRunLoop::iid) && run_loop)
       return run_loop->queryInterface(id, obj);
+#endif
     else {
       *obj = nullptr;
       return kNoInterface;
@@ -367,23 +384,67 @@ public:
     return values.back().get();
   }
 };
+#ifdef _WIN32
+// The plug-in path arrives as UTF-8; Windows needs it as UTF-16.
+std::wstring widePath(const char *path) {
+  int count = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path, -1, nullptr, 0);
+  if (count <= 0)
+    throw std::runtime_error("Invalid VST3 path.");
+  std::wstring result(size_t(count), L'\0');
+  MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path, -1, result.data(), count);
+  return result;
+}
+std::string systemError(DWORD code) {
+  char *text = nullptr;
+  FormatMessageA(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
+                 nullptr, code, 0, reinterpret_cast<char *>(&text), 0, nullptr);
+  std::string message = text ? text : "The VST3 library could not be loaded.";
+  if (text)
+    LocalFree(text);
+  while (!message.empty() && (message.back() == '\n' || message.back() == '\r' || message.back() == ' '))
+    message.pop_back();
+  return message;
+}
+#endif
 struct Module {
   void *lib = nullptr;
   IPluginFactory *factory = nullptr;
   bool entered = false;
-  using Entry = bool (*)(void *);
   using Exit = bool (*)();
+#ifdef _WIN32
+  // Windows modules export the optional InitDll/ExitDll pair instead of ModuleEntry/ModuleExit.
+  using Entry = bool (*)();
+  void *symbol(const char *name) { return reinterpret_cast<void *>(GetProcAddress(static_cast<HMODULE>(lib), name)); }
+  bool enter() { auto start = (Entry)symbol("InitDll"); return !start || start(); }
+  void leave() { if (auto stop = (Exit)symbol("ExitDll")) stop(); }
+  void unload() { FreeLibrary(static_cast<HMODULE>(lib)); }
+#else
+  using Entry = bool (*)(void *);
+  void *symbol(const char *name) { return dlsym(lib, name); }
+  bool enter() { auto start = (Entry)symbol("ModuleEntry"); return !start || start(lib); }
+  void leave() { if (auto stop = (Exit)symbol("ModuleExit")) stop(); }
+  void unload() { dlclose(lib); }
+#endif
   explicit Module(const char *path) {
+#ifdef _WIN32
+    // Dependencies next to the plug-in binary are found; no error dialogs for missing DLLs.
+    UINT previous = SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOOPENFILEERRORBOX);
+    lib = LoadLibraryExW(widePath(path).c_str(), nullptr,
+                         LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
+    DWORD failure = GetLastError();
+    SetErrorMode(previous);
+    if (!lib)
+      throw std::runtime_error(systemError(failure));
+#else
     lib = dlopen(path, RTLD_NOW | RTLD_LOCAL);
     if (!lib)
       throw std::runtime_error(dlerror());
+#endif
     try {
-      if (auto enter = (Entry)dlsym(lib, "ModuleEntry")) {
-        if (!enter(lib))
-          throw std::runtime_error("VST3 ModuleEntry failed.");
-        entered = true;
-      }
-      auto get = (IPluginFactory * (*)()) dlsym(lib, "GetPluginFactory");
+      if (!enter())
+        throw std::runtime_error("VST3 ModuleEntry failed.");
+      entered = true;
+      auto get = (IPluginFactory * (*)()) symbol("GetPluginFactory");
       if (!get)
         throw std::runtime_error("No VST3 plug-in factory.");
       factory = get();
@@ -391,9 +452,8 @@ struct Module {
         throw std::runtime_error("No VST3 factory instance.");
     } catch (...) {
       if (entered)
-        if (auto leave = (Exit)dlsym(lib, "ModuleExit"))
-          leave();
-      dlclose(lib);
+        leave();
+      unload();
       lib = nullptr;
       throw;
     }
@@ -403,9 +463,8 @@ struct Module {
       factory->release();
     if (lib) {
       if (entered)
-        if (auto leave = (Exit)dlsym(lib, "ModuleExit"))
-          leave();
-      dlclose(lib);
+        leave();
+      unload();
     }
   }
 };
@@ -618,8 +677,8 @@ struct Instance {
     closeEditor();
     if (!controller || !parent || !(view = controller->createView(ViewType::kEditor)))
       throw std::runtime_error("This plug-in has no custom editor. Use its parameter controls.");
-    if (view->isPlatformTypeSupported(kPlatformTypeX11EmbedWindowID) != kResultTrue) {
-      closeEditor(); throw std::runtime_error("This plug-in editor does not support Linux X11/XWayland.");
+    if (view->isPlatformTypeSupported(editorPlatform) != kResultTrue) {
+      closeEditor(); throw std::runtime_error(editorPlatformError);
     }
     editor.view = view; view->setFrame(&editor);
     IPlugViewContentScaleSupport* scaling = nullptr;
@@ -631,7 +690,7 @@ struct Instance {
       closeEditor(); throw std::runtime_error("The plug-in editor returned an invalid window size.");
     }
     editor.width = size.getWidth(); editor.height = size.getHeight();
-    if (view->attached(reinterpret_cast<void*>(parent), kPlatformTypeX11EmbedWindowID) != kResultOk) {
+    if (view->attached(reinterpret_cast<void*>(parent), editorPlatform) != kResultOk) {
       closeEditor(); throw std::runtime_error("The plug-in editor could not open. Use its parameter controls.");
     }
     attached = true; view->onSize(&size);
@@ -682,8 +741,8 @@ int copyText(const std::string &s, char *out, int capacity) {
 }
 } // namespace
 extern "C" {
-const char *ss_vst_error() { return error.c_str(); }
-int ss_vst_scan(const char *path, char *out, int capacity) {
+SS_EXPORT const char *ss_vst_error() { return error.c_str(); }
+SS_EXPORT int ss_vst_scan(const char *path, char *out, int capacity) {
   try {
     Module module(path);
     std::string s = "[";
@@ -713,7 +772,7 @@ int ss_vst_scan(const char *path, char *out, int capacity) {
     return -1;
   }
 }
-void *ss_vst_open(const char *path, const char *id, double rate) {
+SS_EXPORT void *ss_vst_open(const char *path, const char *id, double rate) {
   try {
     if (!std::isfinite(rate) || rate < 1000 || rate > 384000)
       throw std::runtime_error("Invalid VST3 rate.");
@@ -725,18 +784,18 @@ void *ss_vst_open(const char *path, const char *id, double rate) {
     return nullptr;
   }
 }
-void ss_vst_close(void *handle) { delete static_cast<Instance *>(handle); }
-uint32 ss_vst_latency(void* handle) { return static_cast<Instance*>(handle)->processor->getLatencySamples(); }
-int ss_vst_editor_open(void* handle, uintptr_t parent, double scale) {
+SS_EXPORT void ss_vst_close(void *handle) { delete static_cast<Instance *>(handle); }
+SS_EXPORT uint32 ss_vst_latency(void* handle) { return static_cast<Instance*>(handle)->processor->getLatencySamples(); }
+SS_EXPORT int ss_vst_editor_open(void* handle, uintptr_t parent, double scale) {
   try { static_cast<Instance*>(handle)->openEditor(parent, scale); return 0; }
   catch (const std::exception& e) { error = e.what(); return -1; }
 }
-void ss_vst_editor_close(void* handle) { static_cast<Instance*>(handle)->closeEditor(); }
-int ss_vst_editor_size(void* handle, int* width, int* height) {
+SS_EXPORT void ss_vst_editor_close(void* handle) { static_cast<Instance*>(handle)->closeEditor(); }
+SS_EXPORT int ss_vst_editor_size(void* handle, int* width, int* height) {
   auto* p = static_cast<Instance*>(handle); *width = p->editor.width; *height = p->editor.height;
   return p->view ? 1 : 0;
 }
-int ss_vst_editor_resize(void* handle, int width, int height) {
+SS_EXPORT int ss_vst_editor_resize(void* handle, int width, int height) {
   try {
     auto* p = static_cast<Instance*>(handle);
     if (!p->view || width < 16 || height < 16 || width > 8192 || height > 8192) return -1;
@@ -745,22 +804,22 @@ int ss_vst_editor_resize(void* handle, int width, int height) {
     return p->editor.resizeView(p->view, &size) == kResultOk ? 0 : -1;
   } catch (const std::exception& e) { error = e.what(); return -1; }
 }
-int ss_vst_editor_idle(void* handle) {
+SS_EXPORT int ss_vst_editor_idle(void* handle) {
   try { static_cast<Instance*>(handle)->editor.tick(); return 0; }
   catch (const std::exception& e) { error = e.what(); return -1; }
 }
-int ss_vst_editor_key(void* handle, uint16 key, int16 code, int16 modifiers, int down) {
+SS_EXPORT int ss_vst_editor_key(void* handle, uint16 key, int16 code, int16 modifiers, int down) {
   auto* p = static_cast<Instance*>(handle);
   if (!p->view) return 0;
   return (down ? p->view->onKeyDown(key,code,modifiers) : p->view->onKeyUp(key,code,modifiers)) == kResultTrue;
 }
-int ss_vst_editor_wheel(void* handle, float amount) {
+SS_EXPORT int ss_vst_editor_wheel(void* handle, float amount) {
   auto* p = static_cast<Instance*>(handle); return p->view && p->view->onWheel(amount) == kResultTrue;
 }
-void ss_vst_editor_focus(void* handle, int focused) {
+SS_EXPORT void ss_vst_editor_focus(void* handle, int focused) {
   auto* p = static_cast<Instance*>(handle); if (p->view) p->view->onFocus(focused != 0);
 }
-int ss_vst_process(void *handle, float *data, int frames) {
+SS_EXPORT int ss_vst_process(void *handle, float *data, int frames) {
   try {
     static_cast<Instance *>(handle)->process(data, frames);
     return 0;
@@ -769,7 +828,7 @@ int ss_vst_process(void *handle, float *data, int frames) {
     return -1;
   }
 }
-int ss_vst_set(void *handle, uint32 id, double value) {
+SS_EXPORT int ss_vst_set(void *handle, uint32 id, double value) {
   try {
     auto *p = static_cast<Instance *>(handle);
     if (!std::isfinite(value) || value < 0 || value > 1)
@@ -789,7 +848,7 @@ int ss_vst_set(void *handle, uint32 id, double value) {
     return -1;
   }
 }
-int ss_vst_info(void *handle, char *out, int capacity) {
+SS_EXPORT int ss_vst_info(void *handle, char *out, int capacity) {
   try {
     auto *p = static_cast<Instance *>(handle);
     std::string s =
@@ -820,7 +879,7 @@ int ss_vst_info(void *handle, char *out, int capacity) {
     return -1;
   }
 }
-int ss_vst_state(void *handle, void *out, int capacity) {
+SS_EXPORT int ss_vst_state(void *handle, void *out, int capacity) {
   try {
     auto *p = static_cast<Instance *>(handle);
     Stream state;
@@ -835,7 +894,7 @@ int ss_vst_state(void *handle, void *out, int capacity) {
     return -1;
   }
 }
-int ss_vst_restore(void *handle, const void *data, int bytes) {
+SS_EXPORT int ss_vst_restore(void *handle, const void *data, int bytes) {
   try {
     if (bytes < 0 || bytes > int(maxState))
       throw std::runtime_error("Invalid VST3 state size.");

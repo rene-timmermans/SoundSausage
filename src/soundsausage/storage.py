@@ -1,7 +1,6 @@
 """Owned immutable audio buffers, spilling large arrays to private disk storage."""
 import atexit
 import errno
-import fcntl
 import math
 import os
 import re
@@ -14,6 +13,7 @@ import numpy as np
 
 from .errors import AudioError
 from .operations import blocks, progress
+from . import paths
 
 
 MEMORY_THRESHOLD = 8 * 1024 * 1024
@@ -22,14 +22,36 @@ _default_workspace = None
 _pinned_paths = set()
 _workspaces = weakref.WeakValueDictionary()
 _persisted = {}
+_deferred = set()
+
+
+def _unlink(path):
+    """Delete a buffer file. Windows refuses while a memory map of it is still open;
+    such files are removed later by remove_deferred()."""
+    try:
+        path.unlink(missing_ok=True)
+    except OSError:
+        if paths.WINDOWS:
+            _deferred.add(path)
+
+
+def remove_deferred():
+    for path in list(_deferred):
+        if path in _pinned_paths:
+            _deferred.discard(path)
+            continue
+        try:
+            path.unlink(missing_ok=True)
+        except OSError:
+            continue
+        _deferred.discard(path)
 
 
 def cache_root():
     configured = os.environ.get("SOUNDSAUSAGE_CACHE_DIR")
     if configured:
         return Path(configured).resolve()
-    data = Path(os.environ.get("XDG_DATA_HOME", str(Path.home() / ".local/share")))
-    return (data / "SoundSausage/work").resolve()
+    return (paths.data_home() / "SoundSausage/work").resolve()
 
 
 class BufferLease:
@@ -43,10 +65,7 @@ class BufferLease:
             return
         self.workspace.arrays.pop(self.path, None)
         if self.path not in _pinned_paths:
-            try:
-                self.path.unlink(missing_ok=True)
-            except OSError:
-                pass
+            _unlink(self.path)
 
 
 class Workspace:
@@ -59,7 +78,7 @@ class Workspace:
         self.path.mkdir(mode=0o700, exist_ok=bool(existing))
         self.lock = open(self.path / ".lock", "a+b")
         try:
-            fcntl.flock(self.lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            paths.lock(self.lock)
         except OSError as error:
             self.lock.close()
             raise AudioError("This audio workspace is already in use.") from error
@@ -71,6 +90,7 @@ class Workspace:
         if not shape or min(shape) < 0:
             raise AudioError("Invalid audio buffer dimensions.")
         dtype = np.dtype(dtype)
+        remove_deferred()
         size = math.prod(shape) * dtype.itemsize
         if size == 0:
             return np.empty(shape, dtype=dtype)
@@ -83,8 +103,10 @@ class Workspace:
                 os.ftruncate(fd, size)
                 # Reserve backing space before mmap writes: a full sparse file
                 # can otherwise deliver SIGBUS instead of a recoverable error.
+                # NTFS already allocates the whole length on ftruncate (a full disk fails there).
                 try:
-                    os.posix_fallocate(fd, 0, size)
+                    if not paths.WINDOWS:
+                        os.posix_fallocate(fd, 0, size)
                 except OSError as error:
                     if error.errno not in (errno.EOPNOTSUPP, errno.ENOSYS, errno.EINVAL):
                         raise
@@ -110,7 +132,7 @@ class Workspace:
 
     def close(self):
         if not self.lock.closed:
-            fcntl.flock(self.lock, fcntl.LOCK_UN)
+            paths.unlock(self.lock)
             self.lock.close()
         if _workspaces.get(str(self.path)) is self:
             _workspaces.pop(str(self.path),None)
@@ -220,8 +242,7 @@ def seal(array, *, checked=False):
     lease = lease_of(array)
     if lease is not None:
         root_array(array).flush()
-        with open(lease.path, "rb") as file:
-            os.fsync(file.fileno())
+        paths.fsync_file(lease.path)
         release_pages(array)
     array.flags.writeable = False
     return array
@@ -257,7 +278,7 @@ def pin_paths(paths):
     for path in previous - _pinned_paths:
         owner = _workspaces.get(str(path.parent))
         if owner is not None and path not in owner.arrays:
-            path.unlink(missing_ok=True)
+            _unlink(path)
 
 
 def persist_array(samples):
@@ -302,6 +323,10 @@ def open_buffer(path, shape):
 
 
 def _close_workspace():
+    if _deferred:
+        import gc
+        gc.collect()
+        remove_deferred()
     if _default_workspace is not None:
         _default_workspace.close()
 

@@ -1,8 +1,7 @@
 """Typed boundary to our C++ DSP kernel. This never loads original Windows modules."""
 import ctypes as C
-from pathlib import Path
 
-from . import storage
+from . import storage, paths
 from .operations import blocks, progress
 from .filters import EFFECTS as FILTER_EFFECTS, design
 from . import space, restoration, time_pitch, special, remaster
@@ -20,7 +19,7 @@ class EffectPoint(C.Structure):
 
 class Dsp:
     def __init__(self, library=None):
-        path = library or Path(__file__).resolve().parents[2] / "build/libsoundsausage_dsp.so"
+        path = library or paths.native_library("soundsausage_dsp")
         try:
             self.lib = C.CDLL(str(path))
         except OSError as error:

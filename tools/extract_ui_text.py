@@ -35,7 +35,7 @@ def extract():
         # Manual contents are authored in five complete Markdown resources;
         # their index/anchor metadata is not a runtime UI translation source.
         if p.stem in ('selftest','__main__','icons','i18n','i18n_widgets','manual_index'):continue
-        tree=ast.parse(p.read_text());parents={child:node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
+        tree=ast.parse(p.read_text('utf-8'));parents={child:node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
         for node in ast.walk(tree):
             if isinstance(node,ast.JoinedStr):
                 parent=parents.get(node)
@@ -45,12 +45,12 @@ def extract():
             elif isinstance(node,ast.Constant) and isinstance(node.value,str) and not isinstance(parents.get(node),ast.JoinedStr):
                 if not isinstance(parents.get(node),ast.Expr):add(node.value,p.name,node.lineno)
     for p in (ROOT/'native').glob('*.cpp'):
-        for i,line in enumerate(p.read_text().splitlines(),1):
+        for i,line in enumerate(p.read_text('utf-8').splitlines(),1):
             if 'throw std::runtime_error' in line:
                 match=re.search(r'"([^"]+)"',line)
                 if match:add(match[1],p.name,i)
     return sorted(records.values(),key=lambda r:r['source'])
 
 if __name__=='__main__':
-    entries=extract();target=ROOT/'build/ui-source-text.json';target.write_text(json.dumps(entries,ensure_ascii=False,indent=2)+'\n')
+    entries=extract();target=ROOT/'build/ui-source-text.json';target.write_text(json.dumps(entries,ensure_ascii=False,indent=2)+'\n','utf-8')
     print(f'{len(entries)} candidate texts written to {target}')

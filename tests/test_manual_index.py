@@ -46,7 +46,7 @@ class ManualIndexTests(unittest.TestCase):
 
     def test_all_five_static_indexes_are_current_unique_and_have_no_broken_targets(self):
         for code in ('nl', 'en', 'de', 'fr', 'es'):
-            text = manual_path(code).read_text(); entries = topics(text)
+            text = manual_path(code).read_text('utf-8'); entries = topics(text)
             names = [e.anchor for e in entries]
             links = re.findall(r'\]\(#(ss-topic-[a-z0-9-]+)\)', text)
             self.assertGreater(len(links), 35)
@@ -62,7 +62,7 @@ class ManualIndexTests(unittest.TestCase):
         with patch('soundsausage.manual.QDesktopServices.openUrl') as external:
             for code in ('nl', 'en', 'de', 'fr', 'es'):
                 self.manager.set_language(code, False); self.app.processEvents()
-                entries = topics(manual_path(code).read_text())
+                entries = topics(manual_path(code).read_text('utf-8'))
                 names = {n for fragment in fragments(self.dialog.browser) for n in fragment.charFormat().anchorNames()}
                 self.assertEqual(names, {e.anchor for e in entries})
                 blocks = []; block = self.dialog.browser.document().begin()

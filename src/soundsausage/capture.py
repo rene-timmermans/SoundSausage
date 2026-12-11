@@ -19,7 +19,7 @@ from .audio import AudioError
 from .audio_devices import AudioDevices
 from .playback import QtAudio
 from .resample import frame_count
-from . import storage
+from . import storage, paths
 from .system_audio import SystemOutputDevice, SystemAudioSource, SYSTEM_OUTPUT
 
 
@@ -123,9 +123,7 @@ class Take:
             with temporary.open('w',encoding='utf-8') as output:
                 json.dump(value,output,allow_nan=False);output.flush();os.fsync(output.fileno())
             os.replace(temporary,self.journal)
-            directory=os.open(self.owner.path,os.O_RDONLY)
-            try:os.fsync(directory)
-            finally:os.close(directory)
+            paths.fsync_directory(self.owner.path)
         finally:temporary.unlink(missing_ok=True)
 
     def finish(self):

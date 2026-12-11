@@ -1,5 +1,4 @@
 """Searchable, nonmodal manual, bundled for offline use in installed packages."""
-from pathlib import Path
 from bisect import bisect_right
 
 from PySide6.QtCore import QUrl, QEvent, QPoint, Qt
@@ -9,13 +8,14 @@ from .i18n_widgets import QDialogButtonBox
 from .i18n_widgets import QDialog, QLineEdit, QPushButton, QLabel, QTextBrowser
 
 from .icons import application_icon
+from . import paths
 from .i18n import language, install_language
 from .manual_index import topics, CONTENTS_ANCHOR
 
 
 def manual_path(code=None):
     code=code or language()
-    docs=Path(__file__).resolve().parents[2]/'docs'
+    docs=paths.app_root()/'docs'
     return docs/'HANDLEIDING.md' if code=='nl' else docs/'manual'/(code+'.md')
 
 

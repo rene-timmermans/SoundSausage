@@ -94,7 +94,8 @@ def run(window):
     live_session.configure_track(live_session.selected_track,effects=(effect('gain',dict(initial=.5)),))
     np.testing.assert_array_equal(live_session.render(),original*.5)
     assert resample(np.zeros((441, 2), np.float32), 44100, 48000).shape == (480, 2)
-    with tempfile.TemporaryDirectory(prefix="soundsausage-selftest-") as folder:
+    # Windows keeps the work folder's lock and memory-mapped buffers until the program exits.
+    with tempfile.TemporaryDirectory(prefix="soundsausage-selftest-", ignore_cleanup_errors=os.name == "nt") as folder:
         path = Path(folder)
         write_wav(path / "test.wav", doc.read(), doc.sample_rate, "float32")
         np.testing.assert_array_equal(read_wav(path / "test.wav").samples, doc.read())
