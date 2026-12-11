@@ -10,11 +10,14 @@
 // with silence so the recording keeps real time, as a PulseAudio monitor does.
 // Built as a windowless program: it never opens a console of its own.
 #define NOMINMAX
-#define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+// initguid.h first: this file then defines the property keys and format GUIDs it uses.
+#include <initguid.h>
 #include <audioclient.h>
 #include <functiondiscoverykeys_devpkey.h>
+#include <ksmedia.h>
 #include <mmdeviceapi.h>
+#include <mmreg.h>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
