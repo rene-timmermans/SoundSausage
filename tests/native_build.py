@@ -19,7 +19,7 @@ def vst3_fixture(output, *defines):
             # cl reports errors on stdout: keep it for the failure message.
             result = subprocess.run(['cl', '/nologo', '/O2', '/std:c++20', '/EHsc', '/MT', '/LD', '/Ithird_party/vst3',
                                      *('/D' + define for define in defines), *sources, '/Fo' + objects + '\\',
-                                     '/Fe' + str(output), '/link', 'user32.lib'],
+                                     '/Fe' + str(output), '/link', 'ole32.lib', 'user32.lib'],
                                     cwd=ROOT, capture_output=True, text=True, errors='replace')
             if result.returncode:
                 raise RuntimeError('cl could not build the VST3 test fixture:\n' + result.stdout + result.stderr)
