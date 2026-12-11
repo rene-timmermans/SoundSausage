@@ -25,7 +25,7 @@ class OpenLocationTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
-        self.root = Path(temporary.name)
+        self.root = Path(temporary.name).resolve()  # long names, as the program stores them
         self.ini = str(self.root / "ui.ini")
         self.window = MainWindow(no_audio=True, ui_settings=self.settings())
         self.addCleanup(self.window.deleteLater)

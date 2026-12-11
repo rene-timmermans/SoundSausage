@@ -222,7 +222,7 @@ def discard(owner):
     if (owner.path/"recording.json").exists():
         (owner.path/"recording.json").unlink(missing_ok=True)
         for buffer in owner.path.glob("*.buffer"):
-            if buffer.resolve() not in storage._pinned_paths:buffer.unlink(missing_ok=True)
+            if buffer.resolve() not in storage._pinned_paths:storage._unlink(buffer.resolve())
         owner.close()
         return
     path.unlink(missing_ok=True)

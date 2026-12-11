@@ -52,7 +52,21 @@ class TimedRunner(unittest.TextTestRunner):
     resultclass = TimedResult
 
 
+def _tolerate_open_workspaces():
+    """On Windows a test's audio workspace keeps its lock file and memory maps open until the
+    process exits, so deleting the test's temporary folder cannot remove those files."""
+    import tempfile
+
+    class TemporaryDirectory(tempfile.TemporaryDirectory):
+        def __init__(self, *args, **kwargs):
+            kwargs.setdefault('ignore_cleanup_errors', True)
+            super().__init__(*args, **kwargs)
+    tempfile.TemporaryDirectory = TemporaryDirectory
+
+
 if __name__ == '__main__':
+    if sys.platform == 'win32':
+        _tolerate_open_workspaces()
     if EARLY:
         _report_message_boxes()
     arguments = sys.argv if len(sys.argv) > 1 else [sys.argv[0], 'discover', '-s', 'tests', '-v']
