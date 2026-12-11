@@ -274,7 +274,7 @@ jobs:
           path: |
             build/vcpkg
             build/downloads/*.zip
-          key: windows-deps-${{ hashFiles('packaging/windows/dependencies.json') }}
+          key: windows-deps-${{ hashFiles('packaging/windows/dependencies.json', 'packaging/windows/vcpkg.json') }}
       - name: Native parts and third-party libraries
         shell: pwsh
         run: tools\build_windows.ps1 -NativeOnly

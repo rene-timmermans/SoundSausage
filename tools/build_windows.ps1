@@ -34,8 +34,15 @@ if (-not (Get-Command cl.exe -ErrorAction SilentlyContinue)) {
 # --- libsamplerate and Rubber Band (vcpkg, dynamic libraries loaded through ctypes) ---
 $VcpkgRoot = if ($env:VCPKG_ROOT) { $env:VCPKG_ROOT } else { $env:VCPKG_INSTALLATION_ROOT }
 if (-not $VcpkgRoot -or -not (Test-Path "$VcpkgRoot\vcpkg.exe")) { throw "vcpkg not found; set VCPKG_ROOT" }
-$Ports = $Deps.vcpkg | ForEach-Object { "${_}:x64-windows" }
-& "$VcpkgRoot\vcpkg.exe" install @Ports "--x-install-root=$Root\build\vcpkg" --clean-after-build
+# Manifest mode: the ports and the vcpkg baseline are pinned in packaging\windows\vcpkg.json.
+# An older vcpkg checkout (such as the one on CI images) first fetches that baseline commit.
+$Baseline = (Get-Content packaging\windows\vcpkg.json -Raw | ConvertFrom-Json)."builtin-baseline"
+git -C $VcpkgRoot cat-file -e "$Baseline^{commit}" 2>$null
+if ($LASTEXITCODE) {
+    git -C $VcpkgRoot fetch --quiet origin
+    if ($LASTEXITCODE) { throw "could not fetch the vcpkg baseline $Baseline" }
+}
+& "$VcpkgRoot\vcpkg.exe" install --triplet x64-windows "--x-manifest-root=$Root\packaging\windows" "--x-install-root=$Root\build\vcpkg" --clean-after-build
 if ($LASTEXITCODE) { throw "vcpkg install failed" }
 $Installed = "$Root\build\vcpkg\x64-windows"
 Copy-Item "$Installed\bin\*.dll" build\ -Force
