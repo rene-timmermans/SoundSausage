@@ -1,8 +1,10 @@
-"""Record the explicitly resolved PulseAudio/PipeWire output monitor.
+"""Record the explicitly resolved PulseAudio/PipeWire output monitor or, on Windows, the WASAPI loopback.
 
-Uses pactl's JSON monitor_source, never the default microphone or a guessed name.
+Linux uses pactl's JSON monitor_source, never the default microphone or a guessed name.
 parec runs without a shell; pause closes the stream so paused audio cannot queue.
 https://www.freedesktop.org/wiki/Software/PulseAudio/Documentation/User/
+Windows uses our own soundsausage-loopback.exe (native/wasapi_loopback.cpp) in the same
+way: it resolves the default playback device and streams raw float32 stereo.
 """
 import json
 import shutil
@@ -13,6 +15,7 @@ from PySide6.QtMultimedia import QAudioFormat
 
 from .audio import AudioError
 from .i18n import tr
+from . import paths
 try:
     from PySide6.QtMultimedia import QtAudio
 except ImportError:
@@ -20,6 +23,13 @@ except ImportError:
 
 SYSTEM_OUTPUT = 'system-output'
 SYSTEM_OUTPUT_LABEL = 'System Audio (What You Hear)'
+
+
+def loopback_program():
+    path = paths.native_program('soundsausage-loopback')
+    if not path.is_file():
+        raise AudioError('System audio recording needs the SoundSausage loopback helper. Reinstall SoundSausage and try again.')
+    return str(path)
 
 
 def utility(name):
@@ -46,6 +56,8 @@ class SystemOutputDevice:
 
     @classmethod
     def resolve(cls):
+        if paths.WINDOWS:
+            return cls._resolve_windows()
         utility('parec')
         info, sinks = query('info'), query('list', 'sinks')
         if (isinstance(info, dict) and isinstance(info.get('default_sink_name'), str)
@@ -56,6 +68,20 @@ class SystemOutputDevice:
                     if isinstance(monitor, str) and monitor and not any(c in monitor for c in '\x00\n\r'):
                         return cls(monitor, str(sink.get('description') or sink['name']))
         raise AudioError('The default output has no recording monitor. Choose another default output in the system sound settings.')
+
+    @classmethod
+    def _resolve_windows(cls):
+        program = loopback_program()
+        try:
+            result = subprocess.run([program, '--describe'], capture_output=True, timeout=5,
+                                    check=True, creationflags=paths.NO_WINDOW)
+            value = json.loads(result.stdout)
+        except (OSError, subprocess.SubprocessError, ValueError) as error:
+            raise AudioError('The system audio output is unavailable. Choose a default playback device in the Windows sound settings.') from error
+        if (isinstance(value, dict) and isinstance(value.get('id'), str) and value['id']
+                and not any(c in value['id'] for c in '\x00\n\r')):
+            return cls(value['id'], str(value.get('name') or value['id']))
+        raise AudioError('The system audio output is unavailable. Choose a default playback device in the Windows sound settings.')
 
     def id(self): return ('soundsausage:monitor:' + self.monitor).encode('utf-8')
     def description(self): return tr(SYSTEM_OUTPUT_LABEL) + ' — ' + self.name
@@ -71,6 +97,8 @@ class SystemOutputDevice:
 
 
 def capture_command(device, fmt):
+    if paths.WINDOWS:
+        return loopback_program(), ['--device', device.monitor, '--rate', str(fmt.sampleRate())]
     return utility('parec'), ['--raw', '--format=float32ne', '--rate='+str(fmt.sampleRate()),
         '--channels=2', '--channel-map=front-left,front-right', '--latency-msec=20',
         '--client-name=SoundSausage', '--stream-name=SoundSausage system audio',

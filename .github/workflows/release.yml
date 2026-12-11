@@ -11,6 +11,7 @@ on:
       - packaging/**
       - Makefile
       - tools/run_tests.py
+      - tools/build_windows.ps1
       - .github/workflows/release.yml
       - docs/releases/**
   workflow_dispatch:
@@ -251,9 +252,94 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: arch, path: "soundsausage-*.pkg.tar.zst" }
 
+  windows:
+    needs: source
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      # Real Windows windows: offscreen Qt finds no system fonts there, and plug-in editors need an HWND.
+      QT_QPA_PLATFORM: windows
+      SOUNDSAUSAGE_AUDIO_TEST: ''
+      QT_AUDIO_BACKEND: ''
+      PULSE_SERVER: ''
+      DISPLAY: ''
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - uses: ilammy/msvc-dev-cmd@v1
+        with: { arch: x64 }
+      - uses: actions/cache@v4
+        with:
+          path: |
+            build/vcpkg
+            build/downloads/*.zip
+          key: windows-deps-${{ hashFiles('packaging/windows/dependencies.json') }}
+      - name: Native parts and third-party libraries
+        shell: pwsh
+        run: tools\build_windows.ps1 -NativeOnly
+      - name: Test suite
+        shell: pwsh
+        env:
+          SOUNDSAUSAGE_LANGUAGE: en
+          PYTHONPATH: src
+        run: |
+          python -m pip install --disable-pip-version-check -q -r requirements.txt
+          $env:SOUNDSAUSAGE_CACHE_DIR = "$PWD\build\test-cache"
+          python tools\run_tests.py
+          if ($LASTEXITCODE) { throw "tests failed" }
+      - name: Make sure Inno Setup is present
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+      - name: Build program, zip and installer
+        shell: pwsh
+        run: tools\build_windows.ps1 -Python python
+      - name: Check the version in the file names
+        shell: pwsh
+        run: |
+          $v = "${{ needs.source.outputs.version }}"
+          if (-not (Test-Path "dist\soundsausage-$v-windows-x64-setup.exe")) { throw "installer for $v missing" }
+          if (-not (Test-Path "dist\soundsausage-$v-windows-x64.zip")) { throw "zip for $v missing" }
+      - name: Install as a regular user, self-test and uninstall
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem dist\soundsausage-*-windows-x64-setup.exe | Select-Object -First 1
+          $p = Start-Process $setup.FullName -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER /LOG=install.log" -Wait -PassThru
+          if ($p.ExitCode) { Get-Content install.log; throw "setup exit code $($p.ExitCode)" }
+          $exe = "$env:LOCALAPPDATA\Programs\SoundSausage\SoundSausage.exe"
+          if (-not (Test-Path $exe)) { Get-Content install.log; throw "$exe not installed" }
+          if (-not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\SoundSausage.lnk")) { throw "Start menu shortcut missing" }
+          # The self-test covers DSP, MP3 through FFmpeg, Time/Pitch, resampling, the manual and, with the
+          # fixture, the isolated VST3 helper including its native window.
+          $env:SOUNDSAUSAGE_TEST_VST3 = "$PWD\build\vst3-test-gain.vst3"
+          Set-Location $env:TEMP
+          $r = Start-Process $exe -ArgumentList "--selftest" -Wait -PassThru -RedirectStandardError "$env:TEMP\selftest-errors.txt"
+          if ($r.ExitCode) { Get-Content "$env:TEMP\selftest-errors.txt"; throw "selftest failed: $($r.ExitCode)" }
+          Remove-Item Env:SOUNDSAUSAGE_TEST_VST3
+          $un = "$env:LOCALAPPDATA\Programs\SoundSausage\unins000.exe"
+          $u = Start-Process $un -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" -Wait -PassThru
+          if ($u.ExitCode) { throw "uninstall exit code $($u.ExitCode)" }
+          Start-Sleep -Seconds 3   # the uninstaller removes itself after it exits
+          if (Test-Path $exe) { throw "SoundSausage.exe still present after uninstall" }
+          if (Test-Path "HKCU:\Software\Classes\Applications\SoundSausage.exe") { throw "Open with entry left behind" }
+      - name: Test the zip without installing
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem dist\soundsausage-*-windows-x64.zip | Select-Object -First 1
+          Expand-Archive $zip.FullName -DestinationPath ziptest
+          $r = Start-Process ziptest\SoundSausage\SoundSausage.exe -ArgumentList "--selftest" -Wait -PassThru
+          if ($r.ExitCode) { throw "selftest from zip failed: $($r.ExitCode)" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            dist/soundsausage-*-windows-x64-setup.exe
+            dist/soundsausage-*-windows-x64.zip
+
   publish:
     if: github.event_name == 'push'
-    needs: [source, debian, ubuntu, fedora, arch]
+    needs: [source, debian, ubuntu, fedora, arch, windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -267,6 +353,8 @@ jobs:
         with: { name: fedora, path: dist }
       - uses: actions/download-artifact@v4
         with: { name: arch, path: dist }
+      - uses: actions/download-artifact@v4
+        with: { name: windows, path: dist }
       - name: Tag and publish all tested installers
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

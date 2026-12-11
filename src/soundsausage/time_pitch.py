@@ -7,6 +7,7 @@ import numpy as np
 from . import storage
 from .filters import number
 from .operations import blocks, progress
+from . import paths
 
 EFFECTS = ('stretch', 'pitch_shift')
 _library = None
@@ -17,10 +18,13 @@ def library():
     if _library is not None:
         return _library
     error = None
-    for path in (find_library('rubberband'), 'librubberband.so.3', 'librubberband.so.2'):
+    # The Windows program ships the vcpkg build next to its other libraries (rubberband*.dll).
+    names = (sorted((paths.app_root() / 'build').glob('rubberband*.dll')) if paths.WINDOWS
+             else (find_library('rubberband'), 'librubberband.so.3', 'librubberband.so.2'))
+    for path in names:
         if not path: continue
         try:
-            lib = C.CDLL(path); break
+            lib = C.CDLL(str(path)); break
         except OSError as caught: error = caught
     else:
         raise RuntimeError('Time/Pitch requires the Rubber Band library. Install the distribution package.') from error

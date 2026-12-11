@@ -9,6 +9,7 @@ import unittest
 
 @unittest.skipUnless(os.environ.get('SOUNDSAUSAGE_AUDIO_TEST') == '1',
                      'private virtual audio server not enabled')
+@unittest.skipIf(sys.platform=='win32','X11 full-screen check.')
 class FullscreenBackendTests(unittest.TestCase):
     def test_fullscreen_resize_and_zoom_keep_output_continuous(self):
         with tempfile.TemporaryDirectory(prefix='soundsausage-fullscreen-config-') as config:

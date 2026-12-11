@@ -6,11 +6,11 @@
 
 An intuitive, easy-to-use audio editor with every tool where you expect it.
 
-Edit individual recordings or combine multiple tracks. The interface follows your Linux theme and accent colour.
+Edit individual recordings or combine multiple tracks. For Linux and Windows; the interface follows your own theme and accent colour.
 
 ![SoundSausage in waveform view](docs/screenshots/layout-previews/dark-waveform.png)
 
-The current version is **1.4.0**.
+The current version is **1.5.0**.
 
 ## What it does
 
@@ -23,7 +23,7 @@ The current version is **1.4.0**.
 - Jump to another position during playback by clicking the waveform or time ruler.
 - Transport controls, a large clock, selection and view times, and a stereo meter with a dB scale and peak indicator.
 - Set the Start, End and Length of the selection and visible range directly using time fields.
-- Light and dark Linux themes, the desktop accent colour and windows that adapt to the language and font size.
+- Light and dark Linux and Windows themes, the desktop accent colour and windows that adapt to the language and font size.
 
 **Recording and editing**
 
@@ -54,7 +54,7 @@ The current version is **1.4.0**.
 
 - Combine up to 32 tracks; move, trim and duplicate clips, with volume, pan, mute and solo.
 - Draw volume and pan envelopes on clips and edit real-time track effect chains, with ordering, bypass and tails.
-- Use native Linux VST3, LV2 and LADSPA effects, with their own plug-in windows where supported.
+- Use VST3 effects, and on Linux also LV2 and LADSPA, with their own plug-in windows where supported.
 - Save plug-in settings in the project and automatically compensate for reported plug-in latency during playback and mixdown.
 - Listen to other tracks while recording, with shared pause and stop, recording calibration and automatic clock drift correction.
 - Punch-in/out: re-record a passage with pre-roll and short transitions, preserving the original audio.
@@ -75,7 +75,7 @@ Read the [manual](docs/manual/en.md) for controls and practical guidance.
 
 ## Installation
 
-Download the package for your distribution from the latest
+Download the package for your system from the latest
 [release](https://github.com/rene-timmermans/SoundSausage/releases/latest).
 Your package manager installs the required dependencies automatically; no compiler is needed.
 Then open SoundSausage from the applications menu, or run `soundsausage`.
@@ -92,6 +92,12 @@ Packages are for **x86-64 / amd64** and are built, installed and tested with eve
 Ubuntu 24.04 and Debian 12 are not supported. On Ubuntu, the universe repository must be enabled.
 See the [installation guide (Dutch)](docs/INSTALLEREN.md) for more details and building from source.
 
+**Windows 10 and 11 (64-bit):** run `soundsausage-<version>-windows-x64-setup.exe`. By default
+SoundSausage installs for you only, without administrator rights; uninstall it from
+**Settings → Apps**. To use it without installing, extract `soundsausage-<version>-windows-x64.zip`
+and start `SoundSausage.exe`. The program is not (yet) digitally signed: at the SmartScreen
+warning choose **More info → Run anyway**.
+
 ## Language
 
 SoundSausage is available in Dutch, English, German, French and Spanish.
@@ -101,6 +107,8 @@ your choice is remembered on the next launch. You can also read the complete man
 [Français](docs/manual/fr.md) and [Español](docs/manual/es.md).
 
 ## What's new
+
+**[1.5.0](https://github.com/rene-timmermans/SoundSausage/releases/tag/v1.5.0)** SoundSausage is now also available for Windows, with VST3 effects and system audio recording.
 
 **[1.4.0](https://github.com/rene-timmermans/SoundSausage/releases/tag/v1.4.0)** Use **Recent locations** in the **Open** dialog to return to the last ten folders you visited.
 

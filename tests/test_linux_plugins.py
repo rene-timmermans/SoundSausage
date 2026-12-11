@@ -8,6 +8,7 @@ import struct
 import subprocess
 import tempfile
 import time
+import sys
 import unittest
 from unittest.mock import patch
 
@@ -35,6 +36,7 @@ TTL='''@prefix lv2: <http://lv2plug.in/ns/lv2core#> .
 '''
 
 
+@unittest.skipIf(sys.platform=='win32','LV2 and LADSPA are Linux plug-in formats.')
 class LinuxPluginTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

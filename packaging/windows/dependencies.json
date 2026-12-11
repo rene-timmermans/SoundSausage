@@ -1,0 +1,9 @@
+{
+  "_comment": "Third-party parts of the Windows program. tools/build_windows.ps1 checks the FFmpeg download against sha256; libsamplerate and Rubber Band come from vcpkg (triplet x64-windows).",
+  "ffmpeg": {
+    "version": "9.1",
+    "url": "https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.zip",
+    "sha256": "b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd"
+  },
+  "vcpkg": ["libsamplerate", "rubberband"]
+}

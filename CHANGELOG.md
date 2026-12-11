@@ -3,6 +3,10 @@
 Nieuwe functies en verbeteringen per versie. Installatiepakketten staan bij de
 [releases](https://github.com/rene-timmermans/SoundSausage/releases).
 
+## [1.5.0](https://github.com/rene-timmermans/SoundSausage/releases/tag/v1.5.0)
+
+- SoundSausage voor Windows 10 en 11 (64-bit), als installatieprogramma en zip-bestand, met VST3-effecten en hun eigen vensters en opnemen van systeemgeluid.
+
 ## [1.4.0](https://github.com/rene-timmermans/SoundSausage/releases/tag/v1.4.0)
 
 - Bij **Openen** kun je via **Recente locaties** terug naar de tien laatst bezochte mappen. Golfvormen en multitracksessies delen de lijst, ook na een herstart.

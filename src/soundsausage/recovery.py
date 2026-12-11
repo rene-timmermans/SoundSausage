@@ -9,6 +9,7 @@ import time
 import numpy as np
 
 from . import storage, peaks
+from .paths import fsync_directory, WINDOWS
 from .audio import AudioError, validate_audio
 from .document import Document
 from .session import Session, Media, Track, SessionClip, text, number, integer, MAX_TRACKS, MAX_MEDIA, MAX_CLIPS
@@ -86,9 +87,7 @@ class Recovery:
                 with temporary.open('wb') as output:
                     output.write(encoded);output.flush();os.fsync(output.fileno())
                 os.replace(temporary,self.path)
-                directory=os.open(self.path.parent,os.O_RDONLY)
-                try:os.fsync(directory)
-                finally:os.close(directory)
+                fsync_directory(self.path.parent)
             finally:
                 temporary.unlink(missing_ok=True)
             _pins[str(self.path)]=paths
@@ -251,6 +250,7 @@ def collect_orphans():
         if not folder.is_dir() or str(folder.resolve()) in storage._workspaces:continue
         try:owner=storage.Workspace(root,existing=folder)
         except (AudioError,OSError):continue
+        empty=False
         try:
             if not (folder/'recovery.json').exists() and not (folder/'recording.json').exists():
                 for path in folder.glob('*.buffer'):
@@ -258,7 +258,14 @@ def collect_orphans():
                 if not any(folder.glob('*.buffer')):
                     (folder/'recovery.tmp').unlink(missing_ok=True)
                     (folder/'recording.tmp').unlink(missing_ok=True)
-                    (folder/'.lock').unlink(missing_ok=True)
-                    try:folder.rmdir()
-                    except OSError:pass
+                    empty=True
+                    if not WINDOWS:
+                        (folder/'.lock').unlink(missing_ok=True)
+                        try:folder.rmdir()
+                        except OSError:pass
         finally:owner.close()
+        if empty and WINDOWS:
+            # Windows cannot delete the lock file while it is open, so this follows the unlock.
+            try:
+                (folder/'.lock').unlink(missing_ok=True);folder.rmdir()
+            except OSError:pass

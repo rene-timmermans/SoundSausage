@@ -1,6 +1,6 @@
 # SoundSausage — manuel
 
-Version 1.4.0. Un éditeur audio intuitif et simple à utiliser, avec tous les outils là où vous les attendez. Ce manuel décrit les fonctions disponibles, les effets et leurs limites pratiques.
+Version 1.5.0. Un éditeur audio intuitif et simple à utiliser, avec tous les outils là où vous les attendez. Ce manuel décrit les fonctions disponibles, les effets et leurs limites pratiques.
 
 <!-- soundsausage-contents:start -->
 <a id="ss-contents"></a>
@@ -186,7 +186,7 @@ Branchez un micro/interface, choisissez l'entrée dans **Périphériques audio**
 
 **Démarrer l’enregistrement** ouvre alors le microphone, jamais avant. La forme en direct montre les 20 dernières secondes, l'horloge la durée totale et les vumètres l'entrée. **P** pause/reprend sans inclure le temps de pause. **Arrêter**, **Échap**, **Espace** ou **R** conserve la prise. Insertion/remplacement ou nouveau clip forme une annulation ; une nouvelle forme d'onde doit encore être enregistrée. **Abandonner l’enregistrement** confirme la suppression de cette seule prise. Fermer propose conserver, abandonner ou continuer. Les autres éditions sont verrouillées pendant l'enregistrement.
 
-L'entrée n'est pas renvoyée aux haut-parleurs. Réglez le gain sur l'interface/micro ou dans Linux ; baisser ensuite ne répare pas une entrée écrêtée. La perte d'un périphérique arrête et conserve l'audio capturé au lieu de changer de micro. Les prises sont écrites par blocs, avec sauvegarde environ chaque seconde. La récupération ouvre une forme séparée. Annuler la conversion après arrêt garde la prise dans **Récupérer le travail** et laisse l'ancien document intact.
+L'entrée n'est pas renvoyée aux haut-parleurs. Réglez le gain sur l'interface/micro ou dans les réglages audio du système ; baisser ensuite ne répare pas une entrée écrêtée. La perte d'un périphérique arrête et conserve l'audio capturé au lieu de changer de micro. Les prises sont écrites par blocs, avec sauvegarde environ chaque seconde. La récupération ouvre une forme séparée. Annuler la conversion après arrêt garde la prise dans **Récupérer le travail** et laisse l'ancien document intact.
 
 **Début à ignorer** retire une fois les premières millisecondes de chaque prise pour exclure un clic de démarrage. La valeur initiale est 50 ms, réglable de 0 à 500 ms et mémorisée. À 0 ms, le début est conservé ; une coupe est suivie d’un fondu d’entrée de 5 ms. L’audio retiré n’est pas enregistré. Horloge, vue, niveaux et durée maximale suivent l’audio conservé. Pause/reprise ne répète pas la coupe. Avec accompagnement, la position du clip tient compte du temps retiré pour préserver l’alignement.
 
@@ -196,7 +196,7 @@ L'entrée n'est pas renvoyée aux haut-parleurs. Réglez le gain sur l'interface
 
 Choisissez **Options → Périphériques audio → Périphérique d’enregistrement → Audio
 système (ce que vous entendez)**, également disponible dans la fenêtre d’enregistrement.
-La source, mémorisée, enregistre la sortie Linux par défaut sans microphone.
+La source, mémorisée, enregistre la sortie système par défaut sans microphone.
 Choisissez cette sortie dans les réglages audio du système, lancez l’autre application,
 puis appuyez sur **R** et démarrez. **Stéréo** conserve les deux canaux ; Mono utilise
 le premier canal d’entrée 1 (gauche) ou 2 (droite). **P** met en pause/reprend sans
@@ -208,8 +208,9 @@ son envoyé à cette sortie est inclus, y compris les accompagnements SoundSausa
 qui y jouent. Les niveaux suivent le mixeur audio et peuvent différer du volume
 physique des haut-parleurs. L’entrée n’est pas rejouée dans les haut-parleurs.
 
-Nécessite PulseAudio ou la compatibilité PulseAudio de PipeWire ; les paquets
-incluent les outils clients. Une sortie, un serveur ou un outil manquant produit
+Sous Linux, nécessite PulseAudio ou la compatibilité PulseAudio de PipeWire ; les
+paquets incluent les outils clients. Sous Windows, SoundSausage enregistre le
+périphérique de lecture par défaut via le bouclage WASAPI, sans logiciel supplémentaire. Une sortie, un serveur ou un outil manquant produit
 un message, sans jamais sélectionner le microphone à sa place. Changez la sortie
 entre les prises. Un changement ou une perte de sortie signalé arrête et conserve
 la prise ; corrigez le routage et recommencez. **Valeur par défaut du système** reste
@@ -540,11 +541,11 @@ Les chaînes proposent amplification fixe, mélangeur, dynamique, EQ graphique/p
 
 ### VST3, LV2 et LADSPA
 
-Installez un **effet audio Linux natif 64 bits**. Dans Effets de piste, choisissez **Plug-in externe → Ajouter**, le format, puis **Ajouter un plug-in**. Sélectionnez un ensemble `.vst3`, `.lv2` ou une bibliothèque LADSPA (`.so`). Les effets d’un ensemble apparaissent séparément. Choisissez l’effet, cherchez un paramètre et changez sa position normalisée 0–100 % : 50 % ne signifie pas forcément demi-volume. Les paramètres discrets ont des pas ; ceux en lecture seule restent fixes. Appliquer permet l’écoute sur la piste ; OK confirme/ferme.
+Installez un **effet audio 64 bits** : sous Linux un effet natif VST3, LV2 ou LADSPA, sous Windows un effet VST3. Dans Effets de piste, choisissez **Plug-in externe → Ajouter**, le format, puis **Ajouter un plug-in**. Sélectionnez un ensemble `.vst3`, `.lv2` ou une bibliothèque LADSPA (`.so`). Sous Windows, choisissez le fichier `.vst3`, généralement dans `C:\Program Files\Common Files\VST3` ; dans un dossier d’ensemble, il se trouve sous `Contents\x86_64-win`. Les effets d’un ensemble apparaissent séparément. Choisissez l’effet, cherchez un paramètre et changez sa position normalisée 0–100 % : 50 % ne signifie pas forcément demi-volume. Les paramètres discrets ont des pas ; ceux en lecture seule restent fixes. Appliquer permet l’écoute sur la piste ; OK confirme/ferme.
 
-**Ouvrir la fenêtre du plug-in** ouvre un éditeur VST3/LV2 compatible. Ses paramètres et son état enregistrable sont repris à la confirmation. Les fenêtres propres nécessitent **X11 ou XWayland**. Les commandes générales restent disponibles si l’éditeur manque ou n’est pas compatible ; LADSPA les utilise toujours. Les éditeurs LV2 nécessitant un adaptateur GTK/Qt ne sont pas intégrés.
+**Ouvrir la fenêtre du plug-in** ouvre un éditeur VST3/LV2 compatible. Ses paramètres et son état enregistrable sont repris à la confirmation. Sous Linux, les fenêtres propres nécessitent **X11 ou XWayland** ; sous Windows, elles s’ouvrent directement. Les commandes générales restent disponibles si l’éditeur manque ou n’est pas compatible ; LADSPA les utilise toujours. Les éditeurs LV2 nécessitant un adaptateur GTK/Qt ne sont pas intégrés.
 
-VST3 utilise un bus stéréo d’entrée/sortie actif en float32. Les bus supplémentaires facultatifs restent désactivés, ce qui permet de charger des effets déclarant une sidechain inutilisée. LV2/LADSPA acceptent les effets mono/stéréo avec autant d’entrées que de sorties ; les effets mono ont une instance par canal stéréo. Instruments MIDI, sidechains supplémentaires, VST2 et plug-ins Windows ne sont pas pris en charge. Les fonctions/ports LV2 requis mais indisponibles sont signalés ; le traitement MIDI/Atom est absent. Un état LV2 nécessitant des fichiers externes ne peut pas être sauvegardé complètement et déclenche un message : choisissez un effet dont l’état est autonome.
+VST3 utilise un bus stéréo d’entrée/sortie actif en float32. Les bus supplémentaires facultatifs restent désactivés, ce qui permet de charger des effets déclarant une sidechain inutilisée. LV2/LADSPA acceptent les effets mono/stéréo avec autant d’entrées que de sorties ; les effets mono ont une instance par canal stéréo. Instruments MIDI, sidechains supplémentaires et VST2 ne sont pas pris en charge. LV2 et LADSPA n’existent que sous Linux ; la version Windows charge les effets VST3 Windows 64 bits. Les fonctions/ports LV2 requis mais indisponibles sont signalés ; le traitement MIDI/Atom est absent. Un état LV2 nécessitant des fichiers externes ne peut pas être sauvegardé complètement et déclenche un message : choisissez un effet dont l’état est autonome.
 
 Chaque plug-in tourne dans un processus isolé. Plantage, délai dépassé ou audio invalide arrêtent la lecture en préservant l’audio enregistré. Les projets gardent paramètres et au plus 1 Mio d’état par effet. Installez séparément le plug-in, ses bibliothèques/échantillons externes. Sur une autre machine, ajoutez la même version. Les versions absentes/modifiées sont signalées ; lecture/export nécessitent l’effet correspondant ou un contournement volontaire.
 
@@ -613,6 +614,6 @@ Le décalage de position déplace le clip inséré : négatif plus tôt, positif
 | Ctrl+D / Tab / F11 | Dupliquer clip / vue / plein écran |
 | F1 / F2 / Alt+Z | Manuel / répéter effet / analyse fréquentielle 
 
-Pas d'entrée : vérifiez périphérique/canal et niveau micro Linux, reconnectez puis recommencez. Pas de sortie : routage, volume, muet/solo et matériel audio. Distorsion/crêtes rouges : baissez le gain cumulé, normalisez avant PCM ; collage mixé et clips superposés s'additionnent. Collage refusé : vérifiez le nombre de canaux du presse-papiers. Effet désactivé : ouvrez une forme/copie ; le mélangeur exige la stéréo ; choisissez les canaux à modifier. Points au lieu des clips : choisissez déplacer les clips. Disque plein : libérez de la place sans effacer de fichiers de travail actifs. Récupération endommagée : les originaux restent ; supprimez la copie seulement si inutile.
+Pas d'entrée : vérifiez périphérique/canal et niveau micro du système, reconnectez puis recommencez. Pas de sortie : routage, volume, muet/solo et matériel audio. Distorsion/crêtes rouges : baissez le gain cumulé, normalisez avant PCM ; collage mixé et clips superposés s'additionnent. Collage refusé : vérifiez le nombre de canaux du presse-papiers. Effet désactivé : ouvrez une forme/copie ; le mélangeur exige la stéréo ; choisissez les canaux à modifier. Points au lieu des clips : choisissez déplacer les clips. Disque plein : libérez de la place sans effacer de fichiers de travail actifs. Récupération endommagée : les originaux restent ; supprimez la copie seulement si inutile.
 
-En développement : favoris personnalisés. Chaînes temps réel, Linux VST3 et accompagnement sont disponibles comme décrit. Enregistrez avant de quitter. Actualités : [SoundSausage](https://github.com/rene-timmermans/SoundSausage).
+En développement : favoris personnalisés. Chaînes temps réel, VST3 et accompagnement sont disponibles comme décrit. Enregistrez avant de quitter. Actualités : [SoundSausage](https://github.com/rene-timmermans/SoundSausage).

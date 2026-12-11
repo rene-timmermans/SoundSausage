@@ -1,15 +1,40 @@
 """Disposable native plug-in process; audio is transferred through private pipes."""
 import base64
-import resource
+import os
+import socket
+import struct
 import sys
 import numpy as np
-from .plugins import send, receive, Pipe
+from .plugins import send, receive, Pipe, SocketPipe
 from .vst3 import scan, Vst3, library
+from . import paths
 
 
-def main():
+def _read_exactly(count):
+    data=b''
+    while len(data)<count:
+        block=os.read(0,count-len(data))
+        if not block:raise OSError('The plug-in connection was not handed over.')
+        data+=block
+    return data
+
+
+def connect(arguments):
+    """No crash reports or dialogs from a failing plug-in; then the private connection."""
+    if paths.WINDOWS:
+        import ctypes
+        # SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX
+        ctypes.windll.kernel32.SetErrorMode(0x0001|0x0002|0x8000)
+        count=struct.unpack('<I',_read_exactly(4))[0]
+        if not 0<count<=4096:raise OSError('Invalid plug-in connection.')
+        return SocketPipe(socket.fromshare(_read_exactly(count)))
+    import resource
     resource.setrlimit(resource.RLIMIT_CORE,(0,0))
-    sock=Pipe(int(sys.argv[1]),int(sys.argv[2]));plugin=None;editor=None
+    return Pipe(int(arguments[0]),int(arguments[1]))
+
+
+def main(arguments=None):
+    sock=connect(sys.argv[1:] if arguments is None else arguments);plugin=None;editor=None
     def idle():
         if editor is not None:editor.idle()
     try:

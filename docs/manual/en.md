@@ -1,6 +1,6 @@
 # SoundSausage — manual
 
-Version 1.4.0. An intuitive, easy-to-use audio editor with all the tools where you expect them. This manual covers the complete available workflow, effects and practical limits.
+Version 1.5.0. An intuitive, easy-to-use audio editor with all the tools where you expect them. This manual covers the complete available workflow, effects and practical limits.
 
 <!-- soundsausage-contents:start -->
 <a id="ss-contents"></a>
@@ -185,7 +185,7 @@ Connect a microphone/interface, choose the recording device in **Audio Hardware*
 
 **Start Recording** opens the microphone; nothing opens before that. The live waveform shows the last 20 seconds, the clock the total captured duration and meters the input. **P** pauses/resumes without including paused time. **Stop**, **Esc**, **Space** or **R** keeps the take. Insertion/replacement or a new multitrack clip is one Undo step; a new waveform still needs Save. **Discard Recording** asks before removing only this take. Closing asks to keep, discard or continue. Other edits are locked during recording.
 
-The input is not monitored through speakers. Adjust gain on the interface/microphone or Linux sound settings; clipped input cannot be repaired by lowering it later. Device loss stops and retains captured audio rather than switching microphones. Takes are written in blocks, checkpointed roughly each second. Recovery opens the last checkpoint as a separate waveform. Cancelling conversion after Stop leaves the take available under **Recover Work** and the old document unchanged.
+The input is not monitored through speakers. Adjust gain on the interface/microphone or system sound settings; clipped input cannot be repaired by lowering it later. Device loss stops and retains captured audio rather than switching microphones. Takes are written in blocks, checkpointed roughly each second. Recovery opens the last checkpoint as a separate waveform. Cancelling conversion after Stop leaves the take available under **Recover Work** and the old document unchanged.
 
 **Skip at start** removes the first input milliseconds once per take to exclude a startup click. The initial value is 50 ms, adjustable from 0 to 500 ms and remembered. At 0 ms the full start is kept; a nonzero cut is followed by a 5 ms fade-in. Removed audio is not recorded. Clock, live view, meters and maximum duration follow retained audio. Pause/resume does not repeat the cut. With backing playback, clip placement accounts for the removed time to retain alignment.
 
@@ -194,7 +194,7 @@ The input is not monitored through speakers. Adjust gain on the interface/microp
 ### Record system audio (what you hear)
 
 Choose **Options → Audio Hardware → Recording device → System Audio (What You Hear)**,
-or select that input in the recording setup. It records Linux’s default output,
+or select that input in the recording setup. It records the system’s default output,
 without a microphone, and remembers the choice. Set the desired output in the
 system sound settings, start the other app, press **R** and start recording.
 Choose **Stereo** for both channels; Mono uses first input channel 1 (left) or 2
@@ -207,8 +207,9 @@ is included; backing tracks from SoundSausage on the same output are included to
 Monitor levels follow the audio mixer and may differ from physical speaker volume.
 The captured input is not played through speakers again.
 
-Requires PulseAudio or PipeWire’s PulseAudio support; installers include the client
-utilities. Missing output, server or utilities produces a message, never a fallback
+On Linux this requires PulseAudio or PipeWire’s PulseAudio support; installers include
+the client utilities. On Windows SoundSausage records the default playback device
+through WASAPI loopback, without extra software. Missing output, server or utilities produces a message, never a fallback
 to the microphone. Change default outputs between takes. A reported output change
 or loss stops capture and retains the take; fix the route and start again.
 **System Default** still means the default microphone/input, unlike **System Audio**.
@@ -534,11 +535,11 @@ Racks offer fixed Amplify, Channel Mixer, Dynamics, Graphic/Parametric EQ, filte
 
 ### VST3, LV2 and LADSPA
 
-Install a **64-bit native Linux audio effect**. In Track Effects choose **External Plug-in → Add**, select the format and **Add Plug-in**. Select a `.vst3` bundle, `.lv2` bundle or LADSPA shared library (`.so`). Effects within a bundle appear separately. Choose the effect, search its parameters and change their normalized 0–100% position: 50% need not mean half volume. Discrete parameters have steps; read-only ones stay fixed. Apply auditions on the track; OK confirms/closes.
+Install a **64-bit audio effect**: a native VST3, LV2 or LADSPA effect on Linux, a VST3 effect on Windows. In Track Effects choose **External Plug-in → Add**, select the format and **Add Plug-in**. Select a `.vst3` bundle, `.lv2` bundle or LADSPA shared library (`.so`). On Windows choose the `.vst3` file, usually in `C:\Program Files\Common Files\VST3`; in a bundle folder it is under `Contents\x86_64-win`. Effects within a bundle appear separately. Choose the effect, search its parameters and change their normalized 0–100% position: 50% need not mean half volume. Discrete parameters have steps; read-only ones stay fixed. Apply auditions on the track; OK confirms/closes.
 
-**Open Plug-in Window** opens a supported VST3 or LV2 custom editor. Its parameters and saveable state are included when confirming. Custom windows require **X11 or XWayland**. General parameter controls remain available if the editor is absent or unsupported; LADSPA always uses these controls. LV2 editors needing a GTK/Qt adapter are not embedded.
+**Open Plug-in Window** opens a supported VST3 or LV2 custom editor. Its parameters and saveable state are included when confirming. On Linux custom windows require **X11 or XWayland**; on Windows they open directly. General parameter controls remain available if the editor is absent or unsupported; LADSPA always uses these controls. LV2 editors needing a GTK/Qt adapter are not embedded.
 
-VST3 uses one active stereo input/output bus with float32 processing. Optional extra buses stay disabled, allowing effects that declare an unused sidechain to load. LV2/LADSPA support mono/stereo effects with matching inputs/outputs; mono effects use separate instances per stereo channel. MIDI instruments, extra sidechains, VST2 and Windows plug-ins are unsupported. Missing required LV2 features or port types are reported; MIDI/Atom processing is unavailable. LV2 state requiring external files cannot be saved completely and raises a message: choose an effect with self-contained saveable state.
+VST3 uses one active stereo input/output bus with float32 processing. Optional extra buses stay disabled, allowing effects that declare an unused sidechain to load. LV2/LADSPA support mono/stereo effects with matching inputs/outputs; mono effects use separate instances per stereo channel. MIDI instruments, extra sidechains and VST2 are unsupported. LV2 and LADSPA exist only on Linux; the Windows version loads 64-bit Windows VST3 effects. Missing required LV2 features or port types are reported; MIDI/Atom processing is unavailable. LV2 state requiring external files cannot be saved completely and raises a message: choose an effect with self-contained saveable state.
 
 Each plug-in runs in an isolated helper. Crashes, timeout or invalid audio stop playback while preserving captured recording audio. Projects save parameters and at most 1 MiB state per effect. Install plug-in code and its external libraries/samples separately. On another computer add the same version. Missing/changed plug-ins are reported; playback/export needs a matching effect or deliberate bypass.
 
@@ -607,6 +608,6 @@ Place backing clips on tracks, select a different target track and position the 
 | Ctrl+D / Tab / F11 | Duplicate clip / change view / full screen |
 | F1 / F2 / Alt+Z | Manual / repeat effect / frequency analysis 
 
-No input: check chosen device/channel and Linux microphone level, reconnect then start a new take. No output: check routing, volume, mute/solo and Audio Hardware. Distortion/red peaks: lower summed gain and normalize before PCM; Mix Paste and overlapping clips add. Paste rejected: check the clipboard channel count. Effect disabled: open a waveform/copy; Channel Mixer needs stereo; choose the channels to edit. Moving points instead of clips: choose Move Clips. Disk full: free space for copies/results/Undo without deleting active work files. Damaged recovery: original files remain; remove a copy only if no longer needed.
+No input: check chosen device/channel and the system microphone level, reconnect then start a new take. No output: check routing, volume, mute/solo and Audio Hardware. Distortion/red peaks: lower summed gain and normalize before PCM; Mix Paste and overlapping clips add. Paste rejected: check the clipboard channel count. Effect disabled: open a waveform/copy; Channel Mixer needs stereo; choose the channels to edit. Moving points instead of clips: choose Move Clips. Disk full: free space for copies/results/Undo without deleting active work files. Damaged recovery: original files remain; remove a copy only if no longer needed.
 
-Work in progress includes custom favourites. Realtime chains, Linux VST3 and recording with backing are available as described above. Save your project before leaving. Updates: [SoundSausage](https://github.com/rene-timmermans/SoundSausage).
+Work in progress includes custom favourites. Realtime chains, VST3 and recording with backing are available as described above. Save your project before leaving. Updates: [SoundSausage](https://github.com/rene-timmermans/SoundSausage).

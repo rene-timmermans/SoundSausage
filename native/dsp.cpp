@@ -4,11 +4,17 @@
 #include <cstdint>
 #include <limits>
 
+#ifdef _WIN32
+#define SS_EXPORT __declspec(dllexport)
+#else
+#define SS_EXPORT
+#endif
+
 // All buffers are interleaved float32. The caller owns allocation and lifetime.
 // No exceptions, allocations, host callbacks, or global mutable state cross this ABI.
 extern "C" {
 
-std::uint32_t ce_dsp_abi_version() noexcept { return 7; }
+SS_EXPORT std::uint32_t ce_dsp_abi_version() noexcept { return 7; }
 
 static bool valid_buffer(float* data, std::size_t frames, std::size_t channels) noexcept {
     return channels >= 1 && channels <= 2 &&
@@ -44,7 +50,7 @@ static double tiny_zero(double value) noexcept {
 }
 
 // Discrete delay, optionally with filtered feedback and stereo cross-feedback.
-int ce_delay(float* data, std::size_t frames, std::size_t channels,
+SS_EXPORT int ce_delay(float* data, std::size_t frames, std::size_t channels,
              CeDelayLine* lines, double damping, int ping_pong,
              double dry, double wet, double gain) noexcept {
     if (!valid_buffer(data, frames, channels) || !lines || !space_levels(dry, wet, gain) ||
@@ -74,7 +80,7 @@ int ce_delay(float* data, std::size_t frames, std::size_t channels,
 
 // Per channel: predelay, eight lowpass-feedback combs, four true allpasses.
 // Independent line lengths and caller-owned state survive every block boundary.
-int ce_reverb(float* data, std::size_t frames, std::size_t channels,
+SS_EXPORT int ce_reverb(float* data, std::size_t frames, std::size_t channels,
               CeDelayLine* lines, double damping, double width,
               double dry, double wet, double gain) noexcept {
     if (!valid_buffer(data, frames, channels) || !lines || !space_levels(dry, wet, gain) ||
@@ -128,7 +134,7 @@ int ce_reverb(float* data, std::size_t frames, std::size_t channels,
 
 // Normalized biquads [b0,b1,b2,a1,a2], transposed direct form II.
 // State is caller-owned [stage][channel][z1,z2] and survives block boundaries.
-int ce_biquads(float* data, std::size_t frames, std::size_t channels,
+SS_EXPORT int ce_biquads(float* data, std::size_t frames, std::size_t channels,
                const double* coefficients, std::size_t stages, double* state,
                double gain) noexcept {
     if (!valid_buffer(data, frames, channels) || stages > 64 ||
@@ -162,7 +168,7 @@ int ce_biquads(float* data, std::size_t frames, std::size_t channels,
     return 0;
 }
 
-int ce_gain(float* data, std::size_t frames, std::size_t channels,
+SS_EXPORT int ce_gain(float* data, std::size_t frames, std::size_t channels,
             const double* initial, const double* final, int logarithmic,
             std::size_t offset, std::size_t total) noexcept {
     if (!valid_buffer(data, frames, channels) || !initial || !final || offset > total || frames > total-offset) return -1;
@@ -184,7 +190,7 @@ int ce_gain(float* data, std::size_t frames, std::size_t channels,
     return 0;
 }
 
-int ce_normalize(float* data, std::size_t frames, std::size_t channels,
+SS_EXPORT int ce_normalize(float* data, std::size_t frames, std::size_t channels,
                  double target, int linked, int remove_dc) noexcept {
     if (!valid_buffer(data, frames, channels) || !std::isfinite(target) ||
         target < 0 || target > 1) return -1;
@@ -207,7 +213,7 @@ int ce_normalize(float* data, std::size_t frames, std::size_t channels,
     return 0;
 }
 
-int ce_channel_mix(float* data, std::size_t frames, std::size_t channels,
+SS_EXPORT int ce_channel_mix(float* data, std::size_t frames, std::size_t channels,
                    double ll, double lr, double rl, double rr) noexcept {
     if (!valid_buffer(data, frames, channels) || channels != 2) return -1;
     for (double value : {ll, lr, rl, rr})
@@ -247,7 +253,7 @@ static double effect_curve_value(const EffectPoint* points, std::size_t count,
     return points[count - 1].value;
 }
 
-int ce_envelope(float* data, std::size_t frames, std::size_t channels,
+SS_EXPORT int ce_envelope(float* data, std::size_t frames, std::size_t channels,
                 const EffectPoint* points, std::size_t count, int logarithmic,
                 std::size_t offset, std::size_t total) noexcept {
     if (!valid_buffer(data, frames, channels) || !valid_effect_curve(points, count, 0, 1, 0, 2) || offset > total || frames > total-offset ||
@@ -263,7 +269,7 @@ int ce_envelope(float* data, std::size_t frames, std::size_t channels,
     return 0;
 }
 
-int ce_dynamics(float* data, std::size_t frames, std::size_t channels, double sample_rate,
+SS_EXPORT int ce_dynamics(float* data, std::size_t frames, std::size_t channels, double sample_rate,
                 const EffectPoint* points, std::size_t count,
                 double attack_ms, double release_ms, double makeup_db, int linked, double* envelope) noexcept {
     if (!valid_buffer(data, frames, channels) || !valid_effect_curve(points, count, -96, 0, -96, 24) || !envelope ||
@@ -295,7 +301,7 @@ int ce_dynamics(float* data, std::size_t frames, std::size_t channels, double sa
     return 0;
 }
 
-int ce_reverse(float* data, std::size_t frames, std::size_t channels) noexcept {
+SS_EXPORT int ce_reverse(float* data, std::size_t frames, std::size_t channels) noexcept {
     if (!valid_buffer(data, frames, channels)) return -1;
     for (std::size_t f = 0; f < frames / 2; ++f)
         for (std::size_t c = 0; c < channels; ++c)
@@ -303,19 +309,19 @@ int ce_reverse(float* data, std::size_t frames, std::size_t channels) noexcept {
     return 0;
 }
 
-int ce_invert(float* data, std::size_t frames, std::size_t channels) noexcept {
+SS_EXPORT int ce_invert(float* data, std::size_t frames, std::size_t channels) noexcept {
     if (!valid_buffer(data, frames, channels)) return -1;
     for (std::size_t i = 0; i < frames * channels; ++i) data[i] = -data[i];
     return 0;
 }
 
-int ce_silence(float* data, std::size_t frames, std::size_t channels) noexcept {
+SS_EXPORT int ce_silence(float* data, std::size_t frames, std::size_t channels) noexcept {
     if (!valid_buffer(data, frames, channels)) return -1;
     std::fill_n(data, frames * channels, 0.0f);
     return 0;
 }
 
-int ce_mix_add(float* output, std::size_t output_frames,
+SS_EXPORT int ce_mix_add(float* output, std::size_t output_frames,
                const float* source, std::size_t source_frames, std::size_t source_channels,
                std::size_t output_offset, std::size_t clip_offset, std::size_t clip_frames,
                std::size_t fade_in, std::size_t fade_out, double left, double right) noexcept {
@@ -366,7 +372,7 @@ static double curve_value(const EnvelopePoint* points, std::size_t count, std::s
     return a.value + (b.value - a.value) * t;
 }
 
-int ce_mix_add_automated(float* output, std::size_t output_frames,
+SS_EXPORT int ce_mix_add_automated(float* output, std::size_t output_frames,
                const float* source, std::size_t source_frames, std::size_t source_channels,
                std::size_t output_offset, std::size_t clip_offset, std::size_t clip_frames,
                std::size_t fade_in, std::size_t fade_out, double left, double right,

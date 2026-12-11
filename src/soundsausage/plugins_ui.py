@@ -9,6 +9,17 @@ from .plugins import read_registry, scan_plugin, PluginProcess
 from .progress_ui import long_operation
 from .icons import make_icon
 from .theme import colors
+from . import paths
+
+
+def vst3_folders():
+    """Standard VST3 locations of the platform, the first existing one is the starting folder."""
+    if paths.WINDOWS:
+        import os
+        common=[os.environ.get(name) for name in ('COMMONPROGRAMFILES','CommonProgramW6432')]
+        local=os.environ.get('LOCALAPPDATA')
+        return [Path(p)/'VST3' for p in common if p]+([Path(local)/'Programs/Common/VST3'] if local else [])
+    return [Path.home()/'.vst3',Path('/usr/lib/vst3'),Path('/usr/local/lib/vst3')]
 
 
 class PluginDialog(QDialog):
@@ -16,7 +27,9 @@ class PluginDialog(QDialog):
         super().__init__(parent);self.session=session;self.saved=saved;self.process=None;self.values={};self.parameters=[]
         self.setWindowTitle('External Track Effect');self.resize(610,330)
         layout=QVBoxLayout(self);row=QHBoxLayout();self.plugin=QComboBox();row.addWidget(self.plugin,1)
-        self.format=QComboBox();self.format.addItems(['VST3','LV2','LADSPA']);row.addWidget(self.format)
+        # LV2 and LADSPA are Linux plug-in formats; on Windows only VST3 remains.
+        self.format=QComboBox();self.format.addItems(['VST3'] if paths.WINDOWS else ['VST3','LV2','LADSPA']);row.addWidget(self.format)
+        self.format.setVisible(not paths.WINDOWS)
         add=QPushButton(make_icon('plugin',colors()),'Add Plug-in…');add.clicked.connect(self.add_bundle);row.addWidget(add);layout.addLayout(row)
         self.status=QLabel();self.status.setWordWrap(True);layout.addWidget(self.status)
         self.parameter=QComboBox();self.parameter.setEditable(True);self.parameter.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
@@ -46,9 +59,14 @@ class PluginDialog(QDialog):
     @long_operation
     def add_bundle(self):
         format=self.format.currentText();folder={'VST3':'vst3','LV2':'lv2','LADSPA':'ladspa'}[format]
-        default=next((p for p in (Path.home()/('.'+folder),Path('/usr/lib')/folder,Path('/usr/local/lib')/folder) if p.is_dir()),Path.home())
-        path=(QFileDialog.getOpenFileName(self,'Choose a LADSPA shared library',str(default),'Shared libraries (*.so)')[0]
-              if format=='LADSPA' else QFileDialog.getExistingDirectory(self,'Choose an installed plug-in bundle',str(default)))
+        folders=vst3_folders() if format=='VST3' else [Path.home()/('.'+folder),Path('/usr/lib')/folder,Path('/usr/local/lib')/folder]
+        default=next((p for p in folders if p.is_dir()),Path.home())
+        if paths.WINDOWS:
+            # A Windows .vst3 is a single DLL or a bundle folder; inside a bundle, choose the .vst3 in Contents\x86_64-win.
+            path=QFileDialog.getOpenFileName(self,'Choose a VST3 plug-in',str(default),'VST3 plug-ins (*.vst3)')[0]
+        else:
+            path=(QFileDialog.getOpenFileName(self,'Choose a LADSPA shared library',str(default),'Shared libraries (*.so)')[0]
+                  if format=='LADSPA' else QFileDialog.getExistingDirectory(self,'Choose an installed plug-in bundle',str(default)))
         if not path:return
         try:
             entries=scan_plugin(path,format);self.saved=None;self.reload(entries[0]['id'])
@@ -60,7 +78,7 @@ class PluginDialog(QDialog):
         self.parameters=[];self.parameter.clear();key=self.plugin.currentData()
         self.button_box.button(QDialogButtonBox.StandardButton.Ok).setEnabled(False)
         try:
-            if key is None:raise ValueError('Add an installed Linux plug-in to choose an effect.')
+            if key is None:raise ValueError('Add an installed VST3 plug-in to choose an effect.' if paths.WINDOWS else 'Add an installed Linux plug-in to choose an effect.')
             entry=read_registry().get(key)
             if entry is None:raise ValueError('This plug-in is missing. Add its installed bundle or library to restore the effect.')
             settings=self.saved if self.saved and self.saved.get('plugin_id')==key else dict(plugin_id=key,name=entry['name'],fingerprint=entry['fingerprint'])

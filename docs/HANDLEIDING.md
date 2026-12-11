@@ -2,7 +2,7 @@
 
 Een intuïtieve, eenvoudig te gebruiken audio-editor met alle tools op de plek waar je ze verwacht.
 
-Deze handleiding beschrijft de beschikbare functies van versie 1.4.0. De menunamen
+Deze handleiding beschrijft de beschikbare functies van versie 1.5.0. De menunamen
 staan zoals ze in het programma worden getoond. Open de handleiding met
 **Help → Handleiding** of **F1**. Ze blijft naast de editor openstaan en werkt
 zonder internet. Met **Ctrl+F** zoek je een onderwerp; **F3** gaat naar de volgende
@@ -477,10 +477,10 @@ clippositie meegenomen, zodat het overgebleven geluid op zijn plaats blijft.
 ### Systeemgeluid opnemen (wat je hoort)
 
 Kies **Opties → Audioapparaten → Opnameapparaat → Systeemgeluid (wat je hoort)** om
-de standaarduitgang van Linux op te nemen. Dezelfde keuze staat onder **Ingang**
+de standaarduitgang van het systeem op te nemen. Dezelfde keuze staat onder **Ingang**
 in het opnamevenster. Er wordt geen microfoon gebruikt. De bron blijft onthouden.
 
-1. Kies in de geluidsinstellingen van Linux de uitgang waarop de gewenste app afspeelt.
+1. Kies in de geluidsinstellingen van het systeem de uitgang waarop de gewenste app afspeelt.
 2. Speel bijvoorbeeld muziek uit een browser af, druk in SoundSausage op **R** en kies Systeemgeluid.
 3. Kies **Stereo** om links en rechts te bewaren, of **Mono** met ingangskanaal 1 voor links of 2 voor rechts.
 4. Start de opname. **P** pauzeert/hervat zonder de pauzetijd mee te nemen; **Stop** bewaart de opname. Bewerk en bewaar daarna als WAV of MP3.
@@ -492,8 +492,9 @@ Ook SoundSausage-begeleiding die op dezelfde uitgang afspeelt komt in de opname.
 De teruggelezen niveaus volgen de audiomixer en kunnen afwijken van de fysieke
 luidsprekersterkte. Invoer wordt niet opnieuw via de luidsprekers afgespeeld.
 
-Deze bron werkt met PulseAudio of de PulseAudio-ondersteuning van PipeWire.
-De installatiepakketten nemen de benodigde clienthulpmiddelen mee. Een ontbrekende
+Op Linux werkt deze bron met PulseAudio of de PulseAudio-ondersteuning van PipeWire;
+de installatiepakketten nemen de benodigde clienthulpmiddelen mee. Op Windows neemt
+SoundSausage het standaardafspeelapparaat op via WASAPI-loopback, zonder extra software. Een ontbrekende
 uitgang, verbinding of hulpmiddel geeft een melding; er wordt niet op een microfoon
 teruggevallen. Wissel de standaarduitgang tussen opnamen. Als een uitgangswissel
 of verlies tijdens opnemen wordt gemeld, blijft de reeds opgenomen take bewaard.
@@ -512,7 +513,7 @@ afstellen van de opnamepositie.
 Is een specifiek gekozen USB-apparaat verdwenen, kies dan een beschikbare ingang.
 Tijdens een opname leidt apparaatverlies niet naar een andere microfoon: de app
 stopt en behoudt de vastgelegde audio. Het ingangsniveau regel je op de microfoon,
-audio-interface of in de geluidsinstellingen van Linux. Verhoog het zo nodig
+audio-interface of in de geluidsinstellingen van het systeem. Verhoog het zo nodig
 voordat je begint; vervorming door een overstuurde ingang is achteraf niet te herstellen.
 
 Opnamen worden in blokken naar een eigen werkbestand geschreven. Er is voldoende
@@ -668,7 +669,7 @@ De golfvorm blijft bij tussenliggende zoomniveaus doorlopend. Dichtbij worden
 afzonderlijke samples met elkaar verbonden. Verder uitgezoomd toont de app de
 minimale en maximale uitslagen per schermkolom, met behoud van pieken. Dit werkt
 ook op multitrackclips en verandert de geluidsdata niet. Functies in de menu's
-hebben eigen iconen die het Linux-palet en de accentkleur volgen.
+hebben eigen iconen die het palet en de accentkleur van het bureaublad volgen.
 
 <a id="ss-topic-afzonderlijke-samples-bewerken"></a>
 
@@ -1593,15 +1594,15 @@ Een keten bevat maximaal zestien effecten: vaste versterking, kanaalmixer, dynam
 
 ### VST3, LV2 en LADSPA toevoegen
 
-1. Installeer een native **64-bit Linux-audio-effect**.
+1. Installeer een **64-bit audio-effect**: op Linux een native VST3-, LV2- of LADSPA-effect, op Windows een VST3-effect.
 2. Kies **Externe plug-in** in Spooreffecten en klik **Toevoegen**.
-3. Kies het formaat en **Plug-in toevoegen**: een `.vst3`-bundel, `.lv2`-bundel of LADSPA-bibliotheek (`.so`). Effecten uit dezelfde bundel verschijnen afzonderlijk.
+3. Kies het formaat en **Plug-in toevoegen**: een `.vst3`-bundel, `.lv2`-bundel of LADSPA-bibliotheek (`.so`). Op Windows kies je het `.vst3`-bestand, meestal in `C:\Program Files\Common Files\VST3`; in een bundelmap staat het onder `Contents\x86_64-win`. Effecten uit dezelfde bundel verschijnen afzonderlijk.
 4. Kies het effect. Zoek een parameter op naam en wijzig de genormaliseerde positie van 0–100%. Vijftig procent betekent niet automatisch half volume. Discrete parameters hebben stappen; alleen-lezen parameters blijven vast.
 5. **Toepassen** laat de instelling op het spoor horen; **OK** bevestigt en sluit.
 
-Met **Plug-invenster openen** gebruik je het eigen venster van een ondersteunde VST3- of LV2-plug-in. Parameters en bewaarbare status uit dat venster worden meegenomen bij bevestigen. De eigen vensters vereisen **X11 of XWayland**. Bij een ontbrekend of niet-ondersteund venster blijven de algemene parameterregelaars beschikbaar. LADSPA gebruikt deze regelaars altijd. LV2-vensters die een GTK-/Qt-adapter vereisen, worden niet ingebed.
+Met **Plug-invenster openen** gebruik je het eigen venster van een ondersteunde VST3- of LV2-plug-in. Parameters en bewaarbare status uit dat venster worden meegenomen bij bevestigen. Op Linux vereisen de eigen vensters **X11 of XWayland**; op Windows openen ze direct. Bij een ontbrekend of niet-ondersteund venster blijven de algemene parameterregelaars beschikbaar. LADSPA gebruikt deze regelaars altijd. LV2-vensters die een GTK-/Qt-adapter vereisen, worden niet ingebed.
 
-VST3 gebruikt één actieve stereo-invoerbus en één actieve stereo-uitvoerbus met float32-verwerking. Optionele extra aansluitingen blijven uitgeschakeld; zo kunnen ook effecten met een ongebruikte sidechain worden geladen. LV2 en LADSPA ondersteunen mono- en stereo-effecten met evenveel in- en uitgangen; een mono-effect krijgt per stereokanaal een eigen instantie. MIDI-instrumenten, extra sidechains, VST2 en Windows-plug-ins worden niet ondersteund. Verplichte LV2-functies of poorttypen die niet beschikbaar zijn, worden gemeld; MIDI/Atom-verwerking ontbreekt. LV2-status die externe bestanden vereist, kan niet volledig worden opgeslagen en geeft een melding. Kies daarvoor een effect met zelfstandig bewaarbare status.
+VST3 gebruikt één actieve stereo-invoerbus en één actieve stereo-uitvoerbus met float32-verwerking. Optionele extra aansluitingen blijven uitgeschakeld; zo kunnen ook effecten met een ongebruikte sidechain worden geladen. LV2 en LADSPA ondersteunen mono- en stereo-effecten met evenveel in- en uitgangen; een mono-effect krijgt per stereokanaal een eigen instantie. MIDI-instrumenten, extra sidechains en VST2 worden niet ondersteund. LV2 en LADSPA zijn er alleen op Linux; de Windows-versie laadt 64-bit Windows-VST3-effecten. Verplichte LV2-functies of poorttypen die niet beschikbaar zijn, worden gemeld; MIDI/Atom-verwerking ontbreekt. LV2-status die externe bestanden vereist, kan niet volledig worden opgeslagen en geeft een melding. Kies daarvoor een effect met zelfstandig bewaarbare status.
 
 Plug-ins draaien in een apart hulpproces. Een crash, vastloper of ongeldige audio stopt het afspelen met een melding; de vastgelegde opname blijft bewaard. Projecten bewaren parameters en maximaal 1 MiB status per effect. De plug-in en eigen bibliotheken, samples of responsbestanden blijven apart geïnstalleerd. Voeg op een andere computer dezelfde versie toe. Ontbrekende of gewijzigde plug-ins worden gemeld; afspelen/export vraagt om het passende effect of bewust uitschakelen.
 
