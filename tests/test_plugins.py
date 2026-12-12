@@ -202,7 +202,7 @@ class PluginTests(unittest.TestCase):
                 dialog.add_bundle()
             self.assertEqual(dialog.plugin.currentData(), self.entry['id'])
             self.assertEqual(dialog.value.value(), 25)
-            self.assertEqual(read_registry()[self.entry['id']]['path'], str(binary))
+            self.assertTrue(binary.samefile(read_registry()[self.entry['id']]['path']))
         finally:
             dialog.reject()
             dialog.deleteLater()
