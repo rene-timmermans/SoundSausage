@@ -8,7 +8,7 @@ An intuitive, easy-to-use audio editor with every tool where you expect it.
 
 Edit individual recordings or combine multiple tracks. For Linux and Windows; the interface follows your own theme and accent colour.
 
-![SoundSausage in waveform view](docs/screenshots/layout-previews/dark-waveform.png)
+![SoundSausage in waveform view](docs/screenshots/mainwindow.png)
 
 The current version is **1.6.0**.
 

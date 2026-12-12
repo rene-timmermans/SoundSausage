@@ -8,7 +8,7 @@ Een intuïtieve, eenvoudig te gebruiken audio-editor met alle tools op de plek w
 
 Bewerk losse opnamen of combineer meerdere sporen. Voor Linux en Windows; de interface volgt je eigen thema en accentkleur.
 
-![SoundSausage in golfvormweergave](docs/screenshots/layout-previews/dark-waveform.png)
+![SoundSausage in golfvormweergave](docs/screenshots/mainwindow.png)
 
 De huidige versie is **1.6.0**.
 
