@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import select
 import socket
+import stat
 import struct
 import subprocess
 import sys
@@ -86,8 +87,7 @@ def fingerprint(entry):
     return digest(entry['path'])
 
 
-def read_registry():
-    path=registry_path()
+def _read_registry_file(path):
     if not path.exists():return {}
     if path.stat().st_size>2*1024*1024:raise AudioError('The plug-in list is too large. Scan the plug-ins again.')
     value=json.loads(path.read_text('utf-8'))
@@ -95,10 +95,51 @@ def read_registry():
     return value
 
 
-def save_registry(value):
-    path=registry_path();path.parent.mkdir(parents=True,exist_ok=True)
-    temporary=path.with_suffix('.tmp');temporary.write_text(json.dumps(value,ensure_ascii=False,indent=2),'utf-8')
-    os.replace(temporary,path)
+def _installed(entry):
+    try:
+        if not stat.S_ISREG(os.stat(entry['path']).st_mode):
+            return False
+        if entry.get('format') == 'LV2':
+            return stat.S_ISREG((Path(entry['bundle']) / 'manifest.ttl').stat().st_mode)
+        return True
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+    except OSError:
+        # A permission or I/O error does not establish that the plug-in was removed.
+        return True
+
+
+def _update_registry(additions):
+    from PySide6.QtCore import QLockFile
+    path = registry_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    lock = QLockFile(str(path) + '.lock')
+    if not lock.tryLock(1000):
+        raise OSError('Could not update the local plug-in list.')
+    try:
+        # A scan in another instance may have repaired a path since we first read it.
+        original = _read_registry_file(path)
+        available = {key: entry for key, entry in original.items() if _installed(entry)}
+        available.update(additions)
+        if original != available:
+            temporary = path.with_suffix('.tmp')
+            temporary.write_text(json.dumps(available, ensure_ascii=False, indent=2), 'utf-8')
+            os.replace(temporary, path)
+        return available
+    finally:
+        lock.unlock()
+
+
+def read_registry():
+    entries = _read_registry_file(registry_path())
+    available = {key: entry for key, entry in entries.items() if _installed(entry)}
+    if len(available) < len(entries):
+        try:
+            return _update_registry({})
+        except OSError:
+            # Even a read-only registry can present the available choices.
+            pass
+    return available
 
 
 def plugin_binary(path):
@@ -205,22 +246,23 @@ def scan_plugin(path,format='VST3'):
     finally:helper.close()
     if signature(binary)!=before:raise AudioError('The plug-in changed during scanning. Scan it again.')
     if not result:raise AudioError('No audio effects were found.')
-    registry=read_registry();keys=[]
+    additions = {}
     for item in result:
         key=format.lower()+':'+item['id']
         entry=dict(id=key,class_id=item['id'],name=item['name'],path=item.get('path',str(binary)),format=format)
         if format=='LV2':entry['bundle']=item['bundle']
-        entry['fingerprint']=fingerprint(entry);registry[key]=entry
-        keys.append(key)
-    save_registry(registry);return [registry[key] for key in keys]
+        entry['fingerprint'] = fingerprint(entry)
+        additions[key] = entry
+    _update_registry(additions)
+    return list(additions.values())
 
 
 class PluginProcess:
     def __init__(self,settings,rate):
         self.helper=None;self.rate=rate
         if set(settings)-{'plugin_id','name','fingerprint','values','state'}:raise AudioError('Unknown plug-in setting.')
-        key=settings.get('plugin_id');entry=read_registry().get(key)
-        if entry is None:raise AudioError(f"Missing plug-in: {settings.get('name',key)}. Add the installed plug-in in Track Effects.")
+        key=settings.get('plugin_id');entry=_read_registry_file(registry_path()).get(key)
+        if entry is None or not _installed(entry):raise AudioError(f"Missing plug-in: {settings.get('name',key)}. Add the installed plug-in in Track Effects.")
         if settings.get('fingerprint',entry['fingerprint'])!=entry['fingerprint'] or fingerprint(entry)!=entry['fingerprint']:
             raise AudioError('The plug-in differs from the saved version. Scan and select the installed version again.')
         self.helper=Helper()

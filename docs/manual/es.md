@@ -1,6 +1,6 @@
 # SoundSausage — manual
 
-Versión 1.5.0. Un editor de audio intuitivo y fácil de usar, con todas las herramientas donde las esperas. Este manual describe las funciones disponibles, los efectos y sus límites prácticos.
+Versión 1.6.0. Un editor de audio intuitivo y fácil de usar, con todas las herramientas donde las esperas. Este manual describe las funciones disponibles, los efectos y sus límites prácticos.
 
 <!-- soundsausage-contents:start -->
 <a id="ss-contents"></a>
@@ -269,6 +269,8 @@ WAV guarda puntos cue y nombres. MP3 los convierte en capítulos con posiciones 
 ## 7. Aplicar efectos
 
 Los efectos de forma de onda de **Efectos** requieren una selección temporal y tratan el intervalo y canales elegidos. Selecciona explícitamente toda la forma de onda con **Ctrl+A** para procesarlo todo. El otro canal queda intacto y se oye en la vista previa estéreo. **Escuchar** reproduce hasta los ocho primeros segundos sin aplicar; vuelve a pulsar, cambia un ajuste o cierra para detener. **Aceptar** aplica un paso de deshacer; **Cancelar** conserva el original. **F2 / Repetir última orden** repite ajustes en la selección/canales actuales. Normalización, tiempo/tono y distorsión de alta calidad analizan toda la selección antes de la vista previa.
+
+Elija **Efectos → Plug-in externo…** para procesar la selección con un plug-in instalado. **Escuchar** reproduce el resultado. La **duración máxima de la cola** es de 5 segundos por defecto y se puede ajustar entre 0 y 60 segundos. La cola se mezcla con el audio siguiente en su posición original y alarga la forma de onda si supera el final. **Ctrl+Z** deshace toda la edición.
 
 <a id="ss-topic-remaster"></a>
 

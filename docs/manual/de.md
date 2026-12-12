@@ -1,6 +1,6 @@
 # SoundSausage — Handbuch
 
-Version 1.5.0. Ein intuitiver, einfach zu bedienender Audioeditor mit allen Werkzeugen dort, wo man sie erwartet. Dieses Handbuch beschreibt die verfügbaren Arbeitsabläufe, Effekte und praktischen Grenzen.
+Version 1.6.0. Ein intuitiver, einfach zu bedienender Audioeditor mit allen Werkzeugen dort, wo man sie erwartet. Dieses Handbuch beschreibt die verfügbaren Arbeitsabläufe, Effekte und praktischen Grenzen.
 
 <!-- soundsausage-contents:start -->
 <a id="ss-contents"></a>
@@ -269,6 +269,8 @@ WAV speichert Cue-Punkte und Namen; MP3 exportiert diese als Kapitel mit Millise
 ## 7. Effekte anwenden
 
 Wellenformeffekte unter **Effekte** erfordern eine Zeitauswahl und bearbeiten den gewählten Bereich und die Kanäle. Für die gesamte Wellenform zuerst ausdrücklich alles mit **Strg+A** auswählen. Der andere Kanal bleibt unverändert und in Stereo hörbar. **Vorschau** spielt höchstens die ersten acht Sekunden ohne Übernahme; erneut klicken, Einstellungen ändern oder schließen stoppt. **OK** übernimmt einen Rückgängig-Schritt; **Abbrechen** erhält die Wellenform. **F2 / Letzten Befehl wiederholen** wiederholt Einstellungen auf aktueller Auswahl/Kanälen. Normalisieren, Zeit/Tonhöhe und hochwertige Verzerrung analysieren vor der Vorschau die ganze Auswahl.
+
+Mit **Effekte → Externes Plug-in…** ein installiertes Plug-in auf die Auswahl anwenden. **Vorschau** spielt das Ergebnis vor. Die **maximale Ausklangdauer** beträgt zunächst 5 Sekunden und lässt sich von 0 bis 60 Sekunden einstellen. Der Ausklang wird dem nachfolgenden Audio an dessen ursprünglicher Position zugemischt. Reicht er über das Ende hinaus, wird die Wellenform verlängert. **Strg+Z** macht die gesamte Bearbeitung rückgängig.
 
 <a id="ss-topic-remaster"></a>
 

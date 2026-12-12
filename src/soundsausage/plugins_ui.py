@@ -1,10 +1,11 @@
 """VST3 bundle selection and a generic parameter editor with saved component state."""
 from .i18n import Literal
 from pathlib import Path
-from PySide6.QtCore import Qt,QTimer
+from PySide6.QtCore import QFileSystemWatcher, QSignalBlocker, Qt, QTimer
 from PySide6.QtWidgets import QVBoxLayout, QHBoxLayout
 from .i18n_widgets import QDialogButtonBox
 from .i18n_widgets import QDialog, QComboBox, QPushButton, QLabel, QDoubleSpinBox, QFileDialog
+from .amplitude_ui import EffectDialog, spin
 from .plugins import read_registry, scan_plugin, PluginProcess
 from .progress_ui import long_operation
 from .icons import make_icon
@@ -22,11 +23,17 @@ def vst3_folders():
     return [Path.home()/'.vst3',Path('/usr/lib/vst3'),Path('/usr/local/lib/vst3')]
 
 
-class PluginDialog(QDialog):
-    def __init__(self,session,parent=None,saved=None):
-        super().__init__(parent);self.session=session;self.saved=saved;self.process=None;self.values={};self.parameters=[]
-        self.setWindowTitle('External Track Effect');self.resize(610,330)
-        layout=QVBoxLayout(self);row=QHBoxLayout();self.plugin=QComboBox();row.addWidget(self.plugin,1)
+class PluginControls:
+    def add_plugin_controls(self, layout, model, saved=None):
+        self.session = model
+        self.saved = saved
+        self.process = None
+        self.values = {}
+        self.parameters = []
+        self.plugin_files = QFileSystemWatcher(self)
+        self.plugin_files.fileChanged.connect(self.refresh_available)
+        self.plugin_files.directoryChanged.connect(self.refresh_available)
+        row=QHBoxLayout();self.plugin=QComboBox();row.addWidget(self.plugin,1)
         # LV2 and LADSPA are Linux plug-in formats; on Windows only VST3 remains.
         self.format=QComboBox();self.format.addItems(['VST3'] if paths.WINDOWS else ['VST3','LV2','LADSPA']);row.addWidget(self.format)
         self.format.setVisible(not paths.WINDOWS)
@@ -41,20 +48,41 @@ class PluginDialog(QDialog):
         self.editor_button=QPushButton('Open Plug-in Window');self.editor_button.clicked.connect(self.open_editor);layout.addWidget(self.editor_button)
         self.editor_timer=QTimer(self);self.editor_timer.setInterval(300);self.editor_timer.timeout.connect(self.poll_editor)
         self.dirty_values={}
-        note=QLabel('Apply updates the track while playback continues.\nThe project keeps parameter values and the plug-in state. The plug-in itself stays installed separately.')
-        note.setWordWrap(True);layout.addWidget(note)
-        self.button_box=QDialogButtonBox(QDialogButtonBox.StandardButton.Ok|QDialogButtonBox.StandardButton.Cancel)
-        self.button_box.accepted.connect(self.accept);self.button_box.rejected.connect(self.reject);layout.addWidget(self.button_box)
         self.plugin.currentIndexChanged.connect(self.load_plugin);self.parameter.currentIndexChanged.connect(self.show_parameter)
         self.value.valueChanged.connect(self.change_value)
-        self.reload(saved.get('plugin_id') if saved else None)
 
     def reload(self,key=None):
-        registry=read_registry();self.plugin.blockSignals(True);self.plugin.clear()
-        for identifier,entry in sorted(registry.items(),key=lambda item:item[1]['name'].casefold()):self.plugin.addItem(Literal(entry['name']),identifier)
-        if key and key not in registry:self.plugin.addItem(Literal(self.saved['name']) if self.saved and self.saved.get('name') else 'Missing plug-in',key)
-        if key:self.plugin.setCurrentIndex(max(0,self.plugin.findData(key)))
-        self.plugin.blockSignals(False);self.load_plugin()
+        registry = read_registry()
+        self.watch_files(registry)
+        with QSignalBlocker(self.plugin):
+            self.plugin.clear()
+            for identifier, entry in sorted(registry.items(), key=lambda item: item[1]['name'].casefold()):
+                self.plugin.addItem(Literal(entry['name']), identifier)
+            if key is not None:
+                self.plugin.setCurrentIndex(self.plugin.findData(key))
+        self.load_plugin()
+
+    def watch_files(self, registry):
+        desired = {entry['path'] for entry in registry.values()}
+        desired.update(entry['bundle'] for entry in registry.values() if entry.get('format') == 'LV2')
+        watched = set(self.plugin_files.files()) | set(self.plugin_files.directories())
+        if watched - desired:
+            self.plugin_files.removePaths(list(watched - desired))
+        if desired - watched:
+            self.plugin_files.addPaths(list(desired - watched))
+
+    def refresh_available(self, *_):
+        registry = read_registry()
+        self.watch_files(registry)
+        selected = self.plugin.currentData()
+        with QSignalBlocker(self.plugin):
+            for index in reversed(range(self.plugin.count())):
+                if self.plugin.itemData(index) not in registry:
+                    self.plugin.removeItem(index)
+            if selected not in registry:
+                self.plugin.setCurrentIndex(-1)
+        if selected is not None and selected not in registry:
+            self.load_plugin()
 
     @long_operation
     def add_bundle(self):
@@ -69,18 +97,32 @@ class PluginDialog(QDialog):
                   if format=='LADSPA' else QFileDialog.getExistingDirectory(self,'Choose an installed plug-in bundle',str(default)))
         if not path:return
         try:
-            entries=scan_plugin(path,format);self.saved=None;self.reload(entries[0]['id'])
+            entries = scan_plugin(path, format)
+            saved_key = self.saved.get('plugin_id') if self.saved else None
+            entry = next((item for item in entries if item['id'] == saved_key), entries[0])
+            if self.saved and (entry['id'] != saved_key or
+                               self.saved.get('fingerprint', entry['fingerprint']) != entry['fingerprint']):
+                self.saved = None
+            self.reload(entry['id'])
         except (ValueError,OSError,RuntimeError) as error:self.status.setText(str(error))
 
     def load_plugin(self,*_):
         self.editor_timer.stop();self.dirty_values={}
         if self.process is not None:self.process.close();self.process=None
         self.parameters=[];self.parameter.clear();key=self.plugin.currentData()
+        self.display.setText('')
+        saved_missing = self.saved is not None and self.plugin.findData(self.saved.get('plugin_id')) < 0
+        self.plugin.setPlaceholderText('Missing plug-in' if saved_missing else '')
         self.button_box.button(QDialogButtonBox.StandardButton.Ok).setEnabled(False)
         try:
-            if key is None:raise ValueError('Add an installed VST3 plug-in to choose an effect.' if paths.WINDOWS else 'Add an installed Linux plug-in to choose an effect.')
+            if key is None:
+                if saved_missing:
+                    raise ValueError('This plug-in is missing. Add its installed bundle or library to restore the effect.')
+                raise ValueError('Add an installed VST3 plug-in to choose an effect.' if paths.WINDOWS else 'Add an installed Linux plug-in to choose an effect.')
             entry=read_registry().get(key)
-            if entry is None:raise ValueError('This plug-in is missing. Add its installed bundle or library to restore the effect.')
+            if entry is None:
+                self.refresh_available()
+                raise ValueError('This plug-in is missing. Add its installed bundle or library to restore the effect.')
             settings=self.saved if self.saved and self.saved.get('plugin_id')==key else dict(plugin_id=key,name=entry['name'],fingerprint=entry['fingerprint'])
             self.process=PluginProcess(settings,self.session.sample_rate)
             self.parameters=self.process.info['parameters'];self.values={str(p['id']):p['value'] for p in self.parameters if not p['readonly']}
@@ -91,6 +133,9 @@ class PluginDialog(QDialog):
             self.editor_button.setEnabled(entry.get('format')!='LADSPA')
             self.button_box.button(QDialogButtonBox.StandardButton.Ok).setEnabled(True);self.show_parameter()
         except (ValueError,OSError,RuntimeError) as error:self.status.setText(str(error));self.value.setEnabled(False);self.editor_button.setEnabled(False)
+        apply_button = self.button_box.button(QDialogButtonBox.StandardButton.Apply)
+        if apply_button is not None:
+            apply_button.setEnabled(self.process is not None)
 
     def show_parameter(self,*_):
         index=self.parameter.currentIndex()
@@ -131,9 +176,32 @@ class PluginDialog(QDialog):
     def settings(self):
         if self.process is None:raise ValueError('Choose an available plug-in effect.')
         self.flush_values()
-        snapshot=self.process.snapshot();key=self.plugin.currentData();entry=read_registry()[key]
+        key = self.plugin.currentData()
+        entry = read_registry().get(key)
+        if entry is None:
+            self.refresh_available()
+            raise ValueError('This plug-in is missing. Add its installed bundle or library to restore the effect.')
+        snapshot=self.process.snapshot()
         self.values={str(p['id']):p['value'] for p in snapshot['info']['parameters'] if not p['readonly']}
         return dict(plugin_id=key,name=entry['name'],fingerprint=entry['fingerprint'],values=self.values.copy(),state=snapshot['state'])
+
+    def close_processor(self):
+        self.editor_timer.stop()
+        if self.process is not None:self.process.close();self.process=None
+
+
+class PluginDialog(PluginControls, QDialog):
+    def __init__(self, session, parent=None, saved=None):
+        super().__init__(parent)
+        self.setWindowTitle('External Track Effect')
+        self.resize(610, 330)
+        layout = QVBoxLayout(self)
+        self.add_plugin_controls(layout, session, saved)
+        note=QLabel('Apply updates the track while playback continues.\nThe project keeps parameter values and the plug-in state. The plug-in itself stays installed separately.')
+        note.setWordWrap(True);layout.addWidget(note)
+        self.button_box=QDialogButtonBox(QDialogButtonBox.StandardButton.Ok|QDialogButtonBox.StandardButton.Cancel)
+        self.button_box.accepted.connect(self.accept);self.button_box.rejected.connect(self.reject);layout.addWidget(self.button_box)
+        self.reload(saved.get('plugin_id') if saved else None)
 
     def done(self,result):
         self.editor_timer.stop()
@@ -141,6 +209,46 @@ class PluginDialog(QDialog):
         if result!=QDialog.DialogCode.Accepted and self.process is not None:self.process.close();self.process=None
         super().done(result)
 
-    def close_processor(self):
-        self.editor_timer.stop()
-        if self.process is not None:self.process.close();self.process=None
+
+class WavePluginDialog(PluginControls, EffectDialog):
+    effect_name = 'plugin'
+
+    def __init__(self, document, parent=None, no_audio=False):
+        super().__init__(document, parent, no_audio)
+        self.setWindowTitle('External Plug-in')
+        self.resize(610, 390)
+        self.accepted_settings = None
+        layout = QVBoxLayout(self)
+        self.add_plugin_controls(layout, document)
+        row = QHBoxLayout()
+        row.addWidget(QLabel('Maximum effect tail'))
+        self.tail = spin(5, 0, 60, ' s', 2)
+        row.addWidget(self.tail)
+        layout.addLayout(row)
+        note = QLabel('The tail mixes with the following audio and can extend the waveform.')
+        note.setWordWrap(True)
+        layout.addWidget(note)
+        self.add_footer(layout)
+        self.reload()
+
+    def load_plugin(self, *_):
+        self.stop_preview()
+        super().load_plugin()
+        self.preview_button.setEnabled(self.process is not None and not self.no_audio)
+
+    def settings(self):
+        if self.accepted_settings is not None:
+            return self.accepted_settings
+        return dict(plugin=super().settings(), tail_seconds=self.tail.value())
+
+    def accept(self):
+        try:
+            self.accepted_settings = self.settings()
+        except (ValueError, OSError, RuntimeError) as error:
+            self.status.setText(str(error))
+            return
+        super().accept()
+
+    def done(self, result):
+        self.close_processor()
+        super().done(result)

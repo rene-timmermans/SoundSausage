@@ -2,7 +2,7 @@
 
 Een intuïtieve, eenvoudig te gebruiken audio-editor met alle tools op de plek waar je ze verwacht.
 
-Deze handleiding beschrijft de beschikbare functies van versie 1.5.0. De menunamen
+Deze handleiding beschrijft de beschikbare functies van versie 1.6.0. De menunamen
 staan zoals ze in het programma worden getoond. Open de handleiding met
 **Help → Handleiding** of **F1**. Ze blijft naast de editor openstaan en werkt
 zonder internet. Met **Ctrl+F** zoek je een onderwerp; **F3** gaat naar de volgende
@@ -757,6 +757,8 @@ Zonder tijdselectie wordt niets bewerkt. Selecteer met **Ctrl+A** expliciet de h
 ongewijzigd en is bij Voorbeeld wel hoorbaar in de bestaande stereocontext. De opdrachten staan onder **Effecten**. Voor effecten op een
 multitrackclip gebruik je eerst **Kopie in golfvorm bewerken**; verderop staat hoe je
 het resultaat terugplaatst.
+
+Kies **Effecten → Externe plug-in…** om een geïnstalleerde plug-in op de selectie toe te passen. Met **Voorbeeld** luister je vooraf. **Maximale uitklankduur** staat standaard op 5 seconden en is instelbaar van 0 tot 60 seconden. De uitklank mengt met de volgende audio op dezelfde tijdpositie. Loopt de uitklank voorbij het bestandseinde, dan wordt de golfvorm verlengd. Met **Ctrl+Z** draai je de hele bewerking terug.
 
 In de Amplitude-, EQ-, filter-, delay- en galmvensters speelt **Voorbeeld** de eerste acht seconden van het
 resultaat zonder de opname te veranderen. Opnieuw klikken stopt het voorbeeld.

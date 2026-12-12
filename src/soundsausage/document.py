@@ -407,12 +407,12 @@ class Document:
             settings["ir_path"] = str(Path(settings["ir_path"]).resolve())
             if settings.get("ir_sha256") is None: settings["ir_sha256"] = file_digest(settings["ir_path"])
         result = self._process_effect(name, **settings) if self.partial_channels else self.preview_effect(name, **settings)
-        label = {"gain": "Amplify / Fade", "channel_mix": "Channel Mixer",
+        label = {"plugin": "External Plug-in", "gain": "Amplify / Fade", "channel_mix": "Channel Mixer",
                  "dynamics": "Dynamics Processing", "graphic_eq": "Graphic Equalizer",
                  "stretch": "Stretch", "pitch_shift": "Pitch Shift", "noise_reduction": "Noise Reduction", "click_removal": "Click Removal",
                  "parametric_eq": "Parametric Equalizer", "filter": "Filters"}.get(name, name.capitalize())
         # Validate before committing: failed or overflowing effects leave the document intact.
-        if self.partial_channels:
+        if self.partial_channels or name == "plugin":
             new_metadata = self.metadata
         elif name == "reverse":
             new_metadata = metadata.remap(self.metadata, lambda p: start + end - 1 - p if start <= p < end else p)
@@ -437,7 +437,11 @@ class Document:
         pitch_changed = name in ('stretch', 'pitch_shift') and settings.get('semitones', 0) != 0
         if tempo_changed or pitch_changed:
             new_metadata = id3_metadata.musical_change(new_metadata, tempo=tempo_changed, pitch=pitch_changed)
-        self.replace_selected(start, end, result, label, new_metadata=new_metadata)
+        # A plug-in tail is already mixed with the following audio at its original time.
+        replace_end = min(self.frames, start + len(result)) if name == "plugin" else end
+        self.replace_selected(start, replace_end, result, label, new_metadata=new_metadata)
+        if name == "plugin":
+            self.select(start, end)
         # Store immutable settings, independent of a dialog's mutable controls.
         self.last_effect = (name, deepcopy(settings))
 
@@ -462,6 +466,9 @@ class Document:
 
     def _process_effect(self, name, *, limit=None, **settings):
         start, end = self.effect_range
+        if name == "plugin":
+            from .wave_plugin import render_selection
+            return render_selection(self, limit=limit, **settings)
         if name in FILTER_EFFECTS:
             return self._process_filter(name, limit=limit, **settings)
         if self.partial_channels:

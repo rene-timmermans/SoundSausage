@@ -10,7 +10,7 @@ Edit individual recordings or combine multiple tracks. For Linux and Windows; th
 
 ![SoundSausage in waveform view](docs/screenshots/layout-previews/dark-waveform.png)
 
-The current version is **1.5.0**.
+The current version is **1.6.0**.
 
 ## What it does
 
@@ -108,11 +108,11 @@ your choice is remembered on the next launch. You can also read the complete man
 
 ## What's new
 
+**[1.6.0](https://github.com/rene-timmermans/SoundSausage/releases/tag/v1.6.0)** Apply external plug-ins to a waveform selection and let the effect ring out over the following audio. Removed plug-ins disappear from the picker automatically.
+
 **[1.5.0](https://github.com/rene-timmermans/SoundSausage/releases/tag/v1.5.0)** SoundSausage is now also available for Windows, with VST3 effects and system audio recording.
 
 **[1.4.0](https://github.com/rene-timmermans/SoundSausage/releases/tag/v1.4.0)** Use **Recent locations** in the **Open** dialog to return to the last ten folders you visited.
-
-**[1.3.2](https://github.com/rene-timmermans/SoundSausage/releases/tag/v1.3.2)** Smaller application icons, a clearer changelog and example projects you can generate locally.
 
 All earlier changes are listed in the [changelog](CHANGELOG.md).
 

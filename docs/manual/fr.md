@@ -1,6 +1,6 @@
 # SoundSausage — manuel
 
-Version 1.5.0. Un éditeur audio intuitif et simple à utiliser, avec tous les outils là où vous les attendez. Ce manuel décrit les fonctions disponibles, les effets et leurs limites pratiques.
+Version 1.6.0. Un éditeur audio intuitif et simple à utiliser, avec tous les outils là où vous les attendez. Ce manuel décrit les fonctions disponibles, les effets et leurs limites pratiques.
 
 <!-- soundsausage-contents:start -->
 <a id="ss-contents"></a>
@@ -269,6 +269,8 @@ WAV conserve les points cue et leurs noms. L’export MP3 les convertit en chapi
 ## 7. Appliquer des effets
 
 Les effets de forme d'onde sous **Effets** exigent une sélection temporelle et traitent l’intervalle et les canaux choisis. Pour tout traiter, sélectionnez explicitement toute la forme d’onde avec **Ctrl+A**. L'autre canal reste intact et audible dans l'aperçu stéréo. **Écouter** lit au maximum les huit premières secondes sans appliquer ; recliquer, changer un réglage ou fermer arrête. **OK** applique une annulation ; **Annuler** conserve l'original. **F2 / Répéter la dernière commande** répète les réglages sur la sélection/canaux actuels. Normalisation, temps/hauteur et distorsion haute qualité analysent toute la sélection avant l'aperçu.
+
+Choisissez **Effets → Plug-in externe…** pour traiter la sélection avec un plug-in installé. **Écouter** permet de vérifier le résultat. La **durée maximale de la queue d’effet** est réglée à 5 secondes par défaut et peut varier de 0 à 60 secondes. La queue se mélange à l’audio suivant à sa position d’origine et prolonge la forme d’onde si elle dépasse la fin. **Ctrl+Z** annule toute la modification.
 
 <a id="ss-topic-remaster"></a>
 

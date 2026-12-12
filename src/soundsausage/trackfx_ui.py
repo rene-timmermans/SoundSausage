@@ -156,7 +156,10 @@ class TrackEffectsDialog(QDialog):
                     else: current.append(spec)
                     self.commit(current); applied[0]=spec.id
                 self.guarded(save)
-            button = dialog.button_box.addButton('Apply',QDialogButtonBox.ButtonRole.ApplyRole); button.clicked.connect(apply)
+            button = dialog.button_box.addButton(QDialogButtonBox.StandardButton.Apply)
+            if kind == 'plugin':
+                button.setEnabled(dialog.process is not None)
+            button.clicked.connect(apply)
             try:
                 if dialog.exec()==QDialog.DialogCode.Accepted: apply()
             finally:

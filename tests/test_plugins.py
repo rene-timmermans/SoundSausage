@@ -9,7 +9,7 @@ import time
 import unittest
 from unittest.mock import patch
 import numpy as np
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QDialogButtonBox
 from PySide6.QtCore import Qt,QEvent
 from PySide6.QtGui import QKeyEvent
 
@@ -18,7 +18,7 @@ from soundsausage.trackfx import effect
 from soundsausage.session import Session
 from soundsausage.project import save_project,load_project
 from soundsausage.mixing import SessionStream
-from soundsausage.plugins_ui import PluginDialog
+from soundsausage.plugins_ui import PluginDialog, WavePluginDialog
 from soundsausage.document import Document
 from soundsausage.recovery import Recovery,restore
 from native_build import vst3_fixture, PLUGIN_SUFFIX, PLUGIN_ARCHITECTURE, WINDOWS
@@ -137,6 +137,95 @@ class PluginTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'differs'):PluginProcess(altered,8000)
         disabled=replace(opened.tracks[0].effects[0],enabled=False)
         opened.configure_track(opened.selected_track,effects=(disabled,));np.testing.assert_array_equal(opened.render(),1)
+
+    def test_removed_binary_is_pruned_without_substituting_a_saved_track_effect(self):
+        registry_path = self.path / 'registry.json'
+        records = read_registry()
+        missing = dict(self.entry, id='vst3:removed', name='Missing Fixture', path=str(self.path / 'removed'))
+        records[missing['id']] = missing
+        registry_path.write_text(json.dumps(records), 'utf-8')
+        saved = dict(self.settings, plugin_id=missing['id'], name=missing['name'])
+        session = Session(8000, 1)
+        session.configure_track(session.selected_track, effects=(effect('plugin', saved),))
+        for dialog in (WavePluginDialog(Document(), no_audio=True), PluginDialog(session, saved=saved)):
+            try:
+                self.assertEqual(dialog.plugin.count(), 1)
+                self.assertEqual(dialog.plugin.itemData(0), self.entry['id'])
+                if isinstance(dialog, PluginDialog):
+                    self.assertIsNone(dialog.plugin.currentData())
+                    self.assertFalse(dialog.button_box.button(QDialogButtonBox.StandardButton.Ok).isEnabled())
+                    self.assertIn('missing', dialog.status.text().lower())
+                else:
+                    self.assertEqual(dialog.plugin.currentData(), self.entry['id'])
+            finally:
+                dialog.reject()
+                dialog.deleteLater()
+        self.assertEqual(json.loads(registry_path.read_text('utf-8')), {self.entry['id']: self.entry})
+        self.assertEqual(session.tracks[0].effects[0].settings, saved)
+
+    def test_disappearing_file_is_removed_from_an_open_picker_without_resetting_edits(self):
+        other_file = self.path / ('other' + PLUGIN_SUFFIX)
+        other_file.touch()
+        other = dict(self.entry, id='vst3:other', name='Z Other', path=str(other_file))
+        registry_path = self.path / 'registry.json'
+        registry_path.write_text(json.dumps({self.entry['id']: self.entry, other['id']: other}), 'utf-8')
+        dialog = WavePluginDialog(Document(), no_audio=True)
+        try:
+            dialog.value.setValue(67)
+            processor = dialog.process
+            self.assertEqual(dialog.plugin.count(), 2)
+            other_file.unlink()
+            deadline = time.monotonic() + 3
+            while dialog.plugin.count() == 2 and time.monotonic() < deadline:
+                self.app.processEvents()
+                time.sleep(0.01)
+            self.assertEqual(dialog.plugin.count(), 1)
+            self.assertIs(dialog.process, processor)
+            self.assertEqual(dialog.value.value(), 67)
+        finally:
+            dialog.reject()
+            dialog.deleteLater()
+
+    def test_readding_moved_bundle_restores_saved_track_parameters(self):
+        registry_path = self.path / 'registry.json'
+        registry_path.write_text(json.dumps({self.entry['id']: dict(self.entry, path=str(self.path / 'gone'))}), 'utf-8')
+        bundle = self.path / 'Moved.vst3'
+        binary = bundle / 'Contents' / PLUGIN_ARCHITECTURE / ('Moved' + PLUGIN_SUFFIX)
+        binary.parent.mkdir(parents=True)
+        shutil.copy2(self.binary, binary)
+        dialog = PluginDialog(Session(8000, 1), saved=self.settings)
+        try:
+            self.assertEqual(dialog.plugin.count(), 0)
+            picker = 'getOpenFileName' if WINDOWS else 'getExistingDirectory'
+            choice = (str(binary), '') if WINDOWS else str(bundle)
+            with patch('soundsausage.plugins_ui.QFileDialog.' + picker, return_value=choice):
+                dialog.add_bundle()
+            self.assertEqual(dialog.plugin.currentData(), self.entry['id'])
+            self.assertEqual(dialog.value.value(), 25)
+            self.assertEqual(read_registry()[self.entry['id']]['path'], str(binary))
+        finally:
+            dialog.reject()
+            dialog.deleteLater()
+
+    def test_waveform_dialog_snapshots_settings_and_skips_a_silent_tail(self):
+        audio = np.full((3000, 2), 0.4, dtype=np.float32)
+        document = Document(audio, 8000)
+        document.select(900, 3000)
+        dialog = WavePluginDialog(document, no_audio=True)
+        try:
+            dialog.value.setValue(25)
+            dialog.tail.setValue(0.5)
+            preview = dialog.preview_samples()
+            np.testing.assert_array_equal(preview, audio[900:] * 0.5)
+            dialog.accept()
+            self.assertIsNone(dialog.process)
+            document.apply(dialog.effect_name, **dialog.settings())
+            self.assertEqual(document.frames, len(audio))
+            np.testing.assert_array_equal(document.view(900), preview)
+            np.testing.assert_array_equal(document.view(0, 900), audio[:900])
+        finally:
+            dialog.close_processor()
+            dialog.deleteLater()
 
     def test_generic_parameter_editor_saves_applied_value_and_binary_state(self):
         s=Session(8000,1);dialog=PluginDialog(s,saved=self.settings)

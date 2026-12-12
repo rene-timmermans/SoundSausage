@@ -12,6 +12,7 @@ from PySide6.QtWidgets import QVBoxLayout, QHBoxLayout, QGridLayout, QLayout, QS
 from .i18n_widgets import QDialogButtonBox
 from .i18n_widgets import QMainWindow, QWidget, QLabel, QToolBar, QToolButton, QFileDialog, QMessageBox, QDialog, QFormLayout, QDoubleSpinBox, QSpinBox, QComboBox, QCheckBox, QRadioButton, QInputDialog
 
+from .plugins_ui import WavePluginDialog
 from .about import AboutDialog
 from .manual import ManualDialog
 from .open_dialog import OpenFileDialog
@@ -162,7 +163,7 @@ class AmplifyDialog(EffectDialog):
 
 
 class MainWindow(RecordingActions, SessionActions, QMainWindow):
-    EFFECT_ACTIONS = ('remaster', 'amplify', 'channel_mix', 'dynamics', 'envelope', 'normalize',
+    EFFECT_ACTIONS = ('plugin', 'remaster', 'amplify', 'channel_mix', 'dynamics', 'envelope', 'normalize',
         'fade_in', 'fade_out', 'invert', 'reverse', 'silence', 'graphic_eq', 'parametric_eq',
         'filter', 'delay', 'echo', 'reverb', 'noise_profile', 'noise_reduction', 'click_removal',
         'stretch', 'pitch_shift', 'distortion', 'convolution')
@@ -343,6 +344,7 @@ class MainWindow(RecordingActions, SessionActions, QMainWindow):
         self.action('remaster','Remaster…',lambda:self.amplitude_dialog(RemasterDialog))
         self.action("delay", "Delay…", lambda: self.amplitude_dialog(DelayDialog))
         self.action("echo", "Echo…", lambda: self.amplitude_dialog(EchoDialog))
+        self.action("plugin", "External Plug-in…", lambda: self.amplitude_dialog(WavePluginDialog))
         self.action("reverb", "Reverb…", lambda: self.amplitude_dialog(ReverbDialog))
         self.action("graphic_eq", "Graphic Equalizer…", lambda: self.amplitude_dialog(GraphicEqualizerDialog))
         self.action("parametric_eq", "Parametric Equalizer…", lambda: self.amplitude_dialog(ParametricEqualizerDialog))

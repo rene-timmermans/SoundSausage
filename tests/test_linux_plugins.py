@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 import numpy as np
 
-from soundsausage.plugins import scan_plugin,PluginProcess
+from soundsausage.plugins import scan_plugin, PluginProcess, read_registry
 from soundsausage.trackfx import effect
 from soundsausage.session import Session
 from soundsausage.mixing import SessionStream
@@ -129,6 +129,17 @@ class LinuxPluginTests(unittest.TestCase):
         path.write_text(TTL.replace('lv2:requiredFeature urid:map','lv2:requiredFeature <urn:soundsausage:unsupported>'))
         changed=self.settings('LV2')
         with self.assertRaisesRegex(ValueError,'Unsupported required LV2'):PluginProcess(changed,8000)
+
+    def test_missing_lv2_manifest_and_removed_ladspa_library_drop_their_own_entries(self):
+        lv2 = self.settings('LV2')['plugin_id']
+        library = self.bundle / 'gain.so'
+        ladspa = scan_plugin(library, 'LADSPA')[0]['id']
+        (self.bundle / 'manifest.ttl').unlink()
+        available = read_registry()
+        self.assertNotIn(lv2, available)
+        self.assertIn(ladspa, available)
+        library.unlink()
+        self.assertNotIn(ladspa, read_registry())
 
     def test_applying_opaque_state_while_playing_keeps_compensated_audio_aligned(self):
         settings=self.settings('LV2');p=PluginProcess(settings,8000)

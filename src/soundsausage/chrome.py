@@ -112,7 +112,7 @@ def create_menus(window):
     view.addSeparator()
     window.menus['toolbars'] = view.addMenu('Toolbars')
     transform = menu("transform", "&Transform")
-    add(transform, ('remaster', 'track_fx', None))
+    add(transform, ('remaster', 'plugin', 'track_fx', None))
     wave_edits = transform.addMenu('Waveform Edits')
     window.menus['wave_edits'] = wave_edits
     add(wave_edits, ('invert', 'reverse', 'silence'))

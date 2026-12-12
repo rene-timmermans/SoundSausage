@@ -1,6 +1,6 @@
 # SoundSausage — manual
 
-Version 1.5.0. An intuitive, easy-to-use audio editor with all the tools where you expect them. This manual covers the complete available workflow, effects and practical limits.
+Version 1.6.0. An intuitive, easy-to-use audio editor with all the tools where you expect them. This manual covers the complete available workflow, effects and practical limits.
 
 <!-- soundsausage-contents:start -->
 <a id="ss-contents"></a>
@@ -267,6 +267,8 @@ WAV retains cue points and labels. MP3 export converts them to chapters with mil
 ## 7. Applying effects
 
 Waveform effects under **Transform** require a time selection and affect the chosen range/channels. Select the whole waveform explicitly with **Ctrl+A** to process everything. The other channel remains unchanged and audible in stereo Preview. **Preview** plays at most the first eight seconds without committing; click again, change a setting or close to stop. **OK** applies one Undo step; **Cancel** preserves the waveform. **F2 / Repeat Last Command** repeats the last settings on the current selection/channels. Some effects analyse the full selection before previewing: Normalize, time/pitch and high-quality distortion.
+
+Choose **Transform → External Plug-in…** to process the selection with an installed plug-in. Use **Preview** to listen. **Maximum effect tail** defaults to 5 seconds and can be set from 0 to 60 seconds. The tail mixes with the following audio at its original position and extends the waveform if it rings past the end. **Ctrl+Z** undoes the entire edit.
 
 <a id="ss-topic-remaster"></a>
 
