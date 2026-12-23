@@ -10,8 +10,6 @@ Edit individual recordings or combine multiple tracks. For Linux and Windows; th
 
 ![SoundSausage in waveform view](docs/screenshots/mainwindow.png)
 
-The current version is **1.6.1**.
-
 ## What it does
 
 **Workspace**
@@ -75,6 +73,8 @@ Read the [manual](docs/manual/en.md) for controls and practical guidance.
 
 ## Installation
 
+### Linux
+
 Download the package for your system from the latest
 [release](https://github.com/rene-timmermans/SoundSausage/releases/latest).
 Your package manager installs the required dependencies automatically; no compiler is needed.
@@ -92,7 +92,10 @@ Packages are for **x86-64 / amd64** and are built, installed and tested with eve
 Ubuntu 24.04 and Debian 12 are not supported. On Ubuntu, the universe repository must be enabled.
 See the [installation guide (Dutch)](docs/INSTALLEREN.md) for more details and building from source.
 
-**Windows 10 and 11 (64-bit):** run `soundsausage-<version>-windows-x64-setup.exe`. By default
+### Windows 10 and 11
+
+Download the installer for 64-bit Windows from the latest
+[release](https://github.com/rene-timmermans/SoundSausage/releases/latest) and run `soundsausage-<version>-windows-x64-setup.exe`. By default
 SoundSausage installs for you only, without administrator rights; uninstall it from
 **Settings → Apps**. To use it without installing, extract `soundsausage-<version>-windows-x64.zip`
 and start `SoundSausage.exe`. The program is not (yet) digitally signed: at the SmartScreen
@@ -114,8 +117,12 @@ your choice is remembered on the next launch. You can also read the complete man
 
 **[1.5.0](https://github.com/rene-timmermans/SoundSausage/releases/tag/v1.5.0)** SoundSausage is now also available for Windows, with VST3 effects and system audio recording.
 
-All earlier changes are listed in the [changelog](CHANGELOG.md).
+**[1.4.0](https://github.com/rene-timmermans/SoundSausage/releases/tag/v1.4.0)** In **Open**, **Recent locations** takes you back to the ten most recently visited folders, also after a restart.
 
-## Licence
+**[1.3.2](https://github.com/rene-timmermans/SoundSausage/releases/tag/v1.3.2)** More compact program icons, keeping the purple background and transparent corners.
+
+All versions are listed under [releases](https://github.com/rene-timmermans/SoundSausage/releases).
+
+## License
 
 SoundSausage is free software under the [GNU General Public License v3.0 or later](LICENSE).

@@ -10,8 +10,6 @@ Bewerk losse opnamen of combineer meerdere sporen. Voor Linux en Windows; de int
 
 ![SoundSausage in golfvormweergave](docs/screenshots/mainwindow.png)
 
-De huidige versie is **1.6.1**.
-
 ## Wat het kan
 
 **Werkruimte**
@@ -75,6 +73,8 @@ Lees de [handleiding](docs/HANDLEIDING.md) voor de bediening en praktische uitle
 
 ## Installeren
 
+### Linux
+
 Download het pakket voor jouw systeem bij de nieuwste
 [release](https://github.com/rene-timmermans/SoundSausage/releases/latest).
 De pakketbeheerder installeert de benodigde onderdelen automatisch mee; een compiler is niet nodig.
@@ -92,7 +92,10 @@ De pakketten zijn voor **x86-64 / amd64** en worden bij iedere release gebouwd, 
 Ubuntu 24.04 en Debian 12 worden niet ondersteund. Op Ubuntu moet de universe-pakketbron ingeschakeld zijn.
 Zie [installeren](docs/INSTALLEREN.md) voor meer uitleg en bouwen vanuit de broncode.
 
-**Windows 10 en 11 (64-bit):** start `soundsausage-<versie>-windows-x64-setup.exe`. Standaard
+### Windows 10 en 11
+
+Download het installatieprogramma voor 64-bit Windows bij de nieuwste
+[release](https://github.com/rene-timmermans/SoundSausage/releases/latest) en start `soundsausage-<versie>-windows-x64-setup.exe`. Standaard
 installeert SoundSausage alleen voor jou, zonder beheerdersrechten; verwijderen gaat via
 **Instellingen → Apps**. Wil je niets installeren, pak dan `soundsausage-<versie>-windows-x64.zip`
 uit en start `SoundSausage.exe`. Het programma is (nog) niet digitaal ondertekend: kies bij de
@@ -114,7 +117,11 @@ de keuze blijft bij de volgende start bewaard. De volledige handleidingen zijn o
 
 **[1.5.0](https://github.com/rene-timmermans/SoundSausage/releases/tag/v1.5.0)** SoundSausage is er nu ook voor Windows, met VST3-effecten en opnemen van systeemgeluid.
 
-Alle eerdere wijzigingen staan in het [changelog](CHANGELOG.md).
+**[1.4.0](https://github.com/rene-timmermans/SoundSausage/releases/tag/v1.4.0)** Bij **Openen** kun je via **Recente locaties** terug naar de tien laatst bezochte mappen, ook na een herstart.
+
+**[1.3.2](https://github.com/rene-timmermans/SoundSausage/releases/tag/v1.3.2)** Compactere programma-iconen, met behoud van de paarse achtergrond en transparante hoeken.
+
+Alle versies staan bij de [releases](https://github.com/rene-timmermans/SoundSausage/releases).
 
 ## Licentie
 
