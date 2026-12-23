@@ -11,6 +11,8 @@ from .filters import EFFECTS as FILTERS, design, number
 from .space import Processor as SpaceProcessor
 
 MAX_EFFECTS = 16
+# Raised by settings of the wrong shape or type, for example in a damaged project.
+MALFORMED = (TypeError, KeyError, IndexError, AttributeError, OverflowError, C.ArgumentError)
 NAMES = {'gain': 'Amplify', 'channel_mix': 'Channel Mixer', 'dynamics': 'Dynamics',
          'graphic_eq': 'Graphic EQ', 'parametric_eq': 'Parametric EQ', 'filter': 'Filter',
          'delay': 'Delay', 'echo': 'Echo', 'reverb': 'Reverb', 'invert': 'Invert', 'plugin': 'External Plug-in'}
@@ -58,6 +60,10 @@ def chain(values):
 
 class Processor:
     def __init__(self, spec, rate, dsp):
+        try: self._prepare(spec, rate, dsp)
+        except MALFORMED as error: raise AudioError('Invalid effect settings.') from error
+
+    def _prepare(self, spec, rate, dsp):
         self.spec, self.rate, self.dsp = spec, rate, dsp
         self.settings = settings = spec.settings
         self.space = None

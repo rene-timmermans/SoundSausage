@@ -4,7 +4,6 @@ from io import BytesIO
 import os
 from pathlib import Path
 from queue import Empty, Queue
-import stat
 import subprocess
 import tempfile
 from threading import Thread
@@ -119,6 +118,11 @@ def read_mp3(path):
     except MutagenError as error:raise AudioError('Invalid or incomplete MP3 file.') from error
 
 
+def mp3_rate(sample_rate):
+    """The MPEG-1 sample rate used for a waveform of this rate."""
+    return min((32000,44100,48000),key=lambda value:abs(value-sample_rate))
+
+
 def write_mp3(path,samples,sample_rate,encoding='mp3_192',*,metadata=()):
     if encoding not in MP3_ENCODINGS:raise AudioError('Choose a supported MP3 bitrate.')
     validate_audio(samples,sample_rate)
@@ -129,12 +133,12 @@ def write_mp3(path,samples,sample_rate,encoding='mp3_192',*,metadata=()):
     tags, _ = id3_metadata.export_tags(metadata,sample_rate=sample_rate,frames=len(samples))
     id3_metadata.sanitise(tags, len(samples), sample_rate)
     path=Path(path);temporary=None
-    mode=stat.S_IMODE(path.stat().st_mode) if path.exists() else 0o644
+    mode=paths.save_mode(path)
     try:
         with tempfile.TemporaryDirectory(prefix='mp3-write-',dir=storage.workspace().path) as folder:
             source=Path(folder)/'source.wav';encoded=Path(folder)/'encoded.mp3'
             with _stage('MP3 voorbereiden'):write_wav(source,samples,sample_rate,'float32')
-            rate=min((32000,44100,48000),key=lambda value:abs(value-sample_rate))
+            rate=mp3_rate(sample_rate)
             _ffmpeg(['-xerror','-protocol_whitelist','file,pipe','-i',str(source),'-map','0:a:0',
                      '-vn','-sn','-dn','-map_metadata','0','-c:a','libmp3lame','-b:a',f'{MP3_ENCODINGS[encoding]}k',
                      '-ar',str(rate),'-id3v2_version','4','-write_id3v1','0','-f','mp3',str(encoded)],

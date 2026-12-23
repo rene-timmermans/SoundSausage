@@ -12,6 +12,7 @@ import string
 import weakref
 
 from PySide6.QtCore import QObject, Signal, QCoreApplication, QLocale, QSettings, QTranslator, QLibraryInfo, QStandardPaths
+from PySide6.QtWidgets import QWidget
 from shiboken6 import isValid
 
 LANGUAGES={'nl':'Nederlands','en':'English','de':'Deutsch','fr':'Français','es':'Español'}
@@ -151,7 +152,8 @@ class LanguageManager(QObject):
                     getattr(obj,method)(*args,tr(source))
                 if hasattr(obj,'_localize_items'):obj._localize_items()
                 if hasattr(obj,'_localize_status'):obj._localize_status()
-                if hasattr(obj,'update'):obj.update()
+                # Item views in older PySide6 releases hide update() behind update(index).
+                if isinstance(obj,QWidget):QWidget.update(obj)
             finally:obj._loc_replaying=False
         self.changed.emit(code)
 

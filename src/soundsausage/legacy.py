@@ -11,7 +11,7 @@ from pathlib import Path
 import struct
 
 from .audio import AudioError, MAX_AUDIO_BYTES, read_wav
-from .session import Session, Track, SessionClip, identifier, number
+from .session import Session, Track, SessionClip, identifier, number, text
 
 
 class MissingMediaError(AudioError):
@@ -205,7 +205,9 @@ def load_legacy_project(path, dsp=None, media_dirs=()):
         if record["flags"] != 0 or record["tail"] != [1, 1, 1, -1]:
             raise AudioError("This SES has track flags or routing the limited importer does not understand.")
         gain, pan = _gain_pan(record["left"], record["right"])
-        tracks[index] = replace(tracks[index], name=record["name"], gain=gain, pan=pan)
+        # A name of only spaces is valid in a SES file but not in a project.
+        name = text(record["name"].strip() or f"Track {index + 1}")
+        tracks[index] = replace(tracks[index], name=name, gain=gain, pan=pan)
     for record in report["blocks"]:
         if record["flags"] != 0 or record["tail"] != [0, 1, 0, 0xffffffff]:
             raise AudioError("This SES has clip flags the limited importer does not understand.")

@@ -21,6 +21,7 @@ MAX_TRACKS = 32
 MAX_CLIPS = 4096
 MAX_MEDIA = 128
 MAX_SECONDS = 24 * 3600
+MAX_NAME = 256
 _ids = count(1)
 
 
@@ -29,7 +30,7 @@ def identifier():
 
 
 def text(value):
-    if not isinstance(value, str) or not value.strip() or len(value) > 256:
+    if not isinstance(value, str) or not value.strip() or len(value) > MAX_NAME:
         raise AudioError("Names must contain between 1 and 256 characters.")
     return value.strip()
 
@@ -136,6 +137,7 @@ class Session:
         self.selection = (0, 0)
         self.cursor = 0
         self.path = None
+        self.file_stamp = None
         self._state_id = next(_ids)
         self._saved_state_id = self._state_id
         self.revision = 0

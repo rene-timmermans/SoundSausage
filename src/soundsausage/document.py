@@ -53,6 +53,7 @@ class Document:
         self.extra_chunks = ()
         self.metadata = ()
         self.path = None
+        self.file_stamp = None
         self.dsp = dsp or Dsp()
         self._pieces = (_freeze(samples),) if len(samples) else ()
         self.selection = (0, 0)
@@ -188,6 +189,19 @@ class Document:
                 buffers[id(owner)] = 0 if storage.lease_of(owner) else owner.nbytes
         return sum(buffers.values())+sum(information.values())
 
+    def _undo_disk_is_full(self):
+        """Older steps may use at most half of the disk space that is free without them."""
+        def files(states):
+            leases = [storage.lease_of(piece) for pieces in states for piece in pieces]
+            return {lease.path for lease in leases if lease is not None}
+        held = 0
+        for path in files(state.pieces for state in self.undo_stack) - files([self._pieces]):
+            try:
+                held += path.stat().st_size
+            except OSError:
+                pass
+        return held > 0 and held > storage.free_space()
+
     def _commit(self, pieces, selection, label, sample_rate=None, metadata=None, *, audio_changed=True):
         pieces = tuple(piece for piece in pieces if len(piece))
         information = self.metadata if metadata is None else metadata
@@ -204,7 +218,9 @@ class Document:
         self._state_id = next(_state_ids)
         self.revision += 1
         self.undo_stack = self.undo_stack[-50:]
-        while len(self.undo_stack) > 1 and self._storage_bytes([self._snapshot(label), *self.undo_stack]) > 256 * 1024 * 1024:
+        while len(self.undo_stack) > 1 and (
+                self._storage_bytes([self._snapshot(label), *self.undo_stack]) > 256 * 1024 * 1024 or
+                self._undo_disk_is_full()):
             self.undo_stack.pop(0)
 
     def set_marker_metadata(self, information, label):

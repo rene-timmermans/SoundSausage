@@ -94,7 +94,7 @@ if ($NativeOnly) { exit 0 }
 $Venv = Join-Path $Root "build\venv"
 if (-not (Test-Path "$Venv\Scripts\python.exe")) { & $Python -m venv $Venv }
 $Py = "$Venv\Scripts\python.exe"
-& $Py -m pip install --disable-pip-version-check -q -r packaging\windows\requirements.txt
+& $Py -m pip install --disable-pip-version-check -q --only-binary=:all: --require-hashes -r packaging\windows\requirements.txt
 if ($LASTEXITCODE) { throw "pip install failed" }
 & $Py -I packaging\windows\make_ico.py src\soundsausage\assets\soundsausage.png build\soundsausage.ico
 if ($LASTEXITCODE) { throw "icon failed" }

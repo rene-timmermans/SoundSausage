@@ -152,6 +152,10 @@ def workspace():
     return _default_workspace
 
 
+def free_space():
+    return shutil.disk_usage(workspace().path).free
+
+
 class StreamBuffer:
     """Grow a private audio file without reserving a worst-case tail in advance."""
     def __init__(self, channels, max_frames):

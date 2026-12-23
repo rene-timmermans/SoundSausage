@@ -26,18 +26,22 @@ def decode(value):
     return tuple(result)
 
 
+def _records(raw, count_at, first):
+    """Complete 24-byte records of a cue or smpl chunk, also when its count or length is wrong."""
+    count, = struct.unpack_from('<I', raw, count_at)
+    count = min(count, (len(raw) - first) // 24)
+    return [raw[first + i * 24:first + (i + 1) * 24] for i in range(count)]
+
+
 def remap(chunks, position, *, time_reference=None):
     result = []
     cue_ids = None
     for kind, raw in chunks:
         if kind == b'cue ' and len(raw) >= 4:
-            count, = struct.unpack_from('<I', raw)
-            if len(raw) != 4 + count * 24:
-                continue
             cues = []
             cue_ids = set()
-            for i in range(count):
-                values = list(struct.unpack_from('<II4sIII', raw, 4 + i * 24))
+            for record in _records(raw, 0, 4):
+                values = list(struct.unpack('<II4sIII', record))
                 mapped = position(values[5])
                 if mapped is not None and 0 <= mapped < 2**32:
                     cue_ids.add(values[0])
@@ -45,18 +49,16 @@ def remap(chunks, position, *, time_reference=None):
                     cues.append(struct.pack('<II4sIII', *values))
             raw = struct.pack('<I', len(cues)) + b''.join(cues)
         elif kind == b'smpl' and len(raw) >= 36:
-            count, = struct.unpack_from('<I', raw, 28)
-            if 36 + count * 24 > len(raw):
-                continue
+            records = _records(raw, 28, 36)
             loops = []
-            for i in range(count):
-                values = list(struct.unpack_from('<6I', raw, 36 + i * 24))
+            for record in records:
+                values = list(struct.unpack('<6I', record))
                 a, b = position(values[2]), position(values[3])
                 if a is not None and b is not None and max(a, b) < 2**32:
                     values[2:4] = sorted((int(a), int(b)))
                     loops.append(struct.pack('<6I', *values))
             header = bytearray(raw[:36]); struct.pack_into('<I', header, 28, len(loops))
-            raw = bytes(header) + b''.join(loops) + raw[36 + count * 24:]
+            raw = bytes(header) + b''.join(loops) + raw[36 + len(records) * 24:]
         elif kind == b'bext' and len(raw) >= 346 and time_reference is not None:
             raw = bytearray(raw)
             reference, = struct.unpack_from('<Q', raw, 338)
@@ -123,9 +125,7 @@ def insert_markers(destination, source, start, *, sample_rate=None):
     output=[]
     for kind,raw in destination:
         if kind==b'cue ' and len(raw)>=4:
-            count,=struct.unpack_from('<I',raw)
-            if len(raw)==4+24*count:
-                existing.extend(raw[4+i*24:28+i*24] for i in range(count))
+            existing.extend(_records(raw,0,4))
         else:
             output.append((kind,raw))
     identifiers={struct.unpack_from('<I',raw)[0] for raw in existing}
@@ -133,10 +133,8 @@ def insert_markers(destination, source, start, *, sample_rate=None):
     mapping={}
     for kind,raw in source:
         if kind!=b'cue ' or len(raw)<4:continue
-        count,=struct.unpack_from('<I',raw)
-        if len(raw)!=4+24*count:continue
-        for i in range(count):
-            values=list(struct.unpack_from('<II4sIII',raw,4+i*24))
+        for record in _records(raw,0,4):
+            values=list(struct.unpack('<II4sIII',record))
             if next_id>=2**32 or values[5]+start>=2**32:continue
             mapping[values[0]]=next_id
             values[0]=next_id;next_id+=1

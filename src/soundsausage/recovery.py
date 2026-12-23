@@ -12,7 +12,7 @@ from . import storage, peaks
 from .paths import fsync_directory, WINDOWS
 from .audio import AudioError, validate_audio
 from .document import Document
-from .session import Session, Media, Track, SessionClip, text, number, integer, MAX_TRACKS, MAX_MEDIA, MAX_CLIPS
+from .session import Session, Media, Track, SessionClip, text, number, integer, MAX_TRACKS, MAX_MEDIA, MAX_CLIPS, MAX_NAME
 from .envelopes import validate_points
 from .trackfx import chain
 from .operations import operation
@@ -37,6 +37,14 @@ def _decode_metadata(value):
             raise AudioError('Invalid recovery metadata.')
         result.append((kind,raw))
     return tuple(result)
+
+
+def _stamp(value):
+    """The optional [size, time] of the original file; journals of older versions lack it."""
+    if value is None:return None
+    size,modified=value
+    if type(size) is not int or type(modified) is not int:raise ValueError
+    return size,modified
 
 
 def _publish_pins():
@@ -65,7 +73,7 @@ class Recovery:
             return record
         with operation():  # Journaling follows a committed edit and cannot cancel that edit.
             doc=dict(pieces=[buffer(piece) for piece in document._pieces],rate=document.sample_rate,
-                     channels=document.channels,encoding=document.encoding,path=str(document.path) if document.path else None,
+                     channels=document.channels,encoding=document.encoding,path=str(document.path) if document.path else None,stamp=document.file_stamp,
                      selection=list(document.selection),selected_channels=list(document.selected_channels),cursor=document.cursor,dirty=document.dirty,
                      metadata=_metadata(document.metadata),extra_chunks=list(document.extra_chunks),
                      name=getattr(document,'display_name',None),last_effect=document.last_effect)
@@ -75,7 +83,7 @@ class Recovery:
             multitrack=dict(rate=session.sample_rate,tracks=[asdict(track) for track in session.tracks],media=media,
                             metadata=metadata.encode(session.metadata),
                             selection=list(session.selection),cursor=session.cursor,selected_clip=session.selected_clip,
-                            selected_track=session.selected_track,dirty=session.dirty,path=str(session.path) if session.path else None,
+                            selected_track=session.selected_track,dirty=session.dirty,path=str(session.path) if session.path else None,stamp=session.file_stamp,
                             adopt_first_rate=session.adopt_first_rate)
             record=dict(format='soundsausage-recovery',version=3,time=time.time(),document=doc,session=multitrack,
                         mode=mode,editing_clip_id=editing_clip_id)
@@ -162,10 +170,11 @@ def restore(owner,dsp=None):
         document.metadata=_decode_metadata(item['metadata'])
         document.extra_chunks=tuple(item['extra_chunks'])
         document.path=Path(item['path']) if item['path'] else None
+        document.file_stamp=_stamp(item.get('stamp'))
         document.select(*item['selection']);document.select_channels(item.get('selected_channels'))
         document.cursor=integer(item['cursor'],'Cursor',0,document.frames)
         document.last_effect=item.get('last_effect')
-        if item.get('name'):document.display_name=text(item['name'])
+        if item.get('name'):document.display_name=text(item['name'][:MAX_NAME])
         if item['dirty']:document._saved_state_id=-1
         document.revision=1
         item=record['session']
@@ -203,6 +212,7 @@ def restore(owner,dsp=None):
         session.selected_clip=item['selected_clip'] if item['selected_clip'] in clip_ids else None
         session.select(*item['selection']);session.cursor=integer(item['cursor'],'Cursor',0,session.sample_rate*86400)
         session.path=Path(item['path']) if item['path'] else None
+        session.file_stamp=_stamp(item.get('stamp'))
         if item['dirty']:session._saved_state_id=-1
         session.revision=1
         mode=record['mode'] if record['mode'] in ('waveform','multitrack') else 'waveform'

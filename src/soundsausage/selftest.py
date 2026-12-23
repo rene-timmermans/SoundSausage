@@ -343,7 +343,7 @@ def run_duplex(window,rate=48000):
         window.session.import_audio([(np.zeros((rate*2,2),np.float32),rate,'Silent backing')])
         window.session.selected_track=window.session.tracks[1].id;window.set_mode('multitrack')
         window.session.select(0,0)
-        if not window.start_recording(target='multitrack',rate=rate,channels=2,accompaniment=True):
+        if not window.start_recording(target='multitrack',rate=rate,channels=2,accompaniment=True,remember=False):
             raise RuntimeError('; '.join(errors) or 'Duplex capture could not start.')
         # Some backends deliver queued input immediately. Exercise pause before
         # allowing a duration limit or an event-loop delay to finish that take.

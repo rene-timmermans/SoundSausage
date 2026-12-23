@@ -17,7 +17,8 @@ from .about import AboutDialog
 from .manual import ManualDialog
 from .open_dialog import OpenFileDialog
 from .audio import AudioError, AmbiguousWavError, read_wav, write_wav, tone
-from .media import read_mp3,write_audio,MP3_ENCODINGS,AUDIO_FILTER
+from .media import read_mp3,write_audio,mp3_rate,MP3_ENCODINGS,AUDIO_FILTER
+from .paths import changed_since,file_stamp
 from .document import Document
 from .recording_ui import RecordingActions,RecordingView
 from .playback import Playback
@@ -929,6 +930,7 @@ class MainWindow(RecordingActions, SessionActions, QMainWindow):
         if Path(path).suffix.lower() in (".celp", ".ses"):
             return self.load_session_path(path)
         try:
+            stamp = file_stamp(path)
             audio = self.read_audio_file(path)
             if audio is None:
                 return False
@@ -936,6 +938,7 @@ class MainWindow(RecordingActions, SessionActions, QMainWindow):
             doc.extra_chunks = audio.extra_chunks
             doc.metadata = audio.metadata
             doc.path = Path(path).resolve()
+            doc.file_stamp = stamp
             self.player.stop()
             self.document = doc
             self.editing_clip_id = None
@@ -946,8 +949,9 @@ class MainWindow(RecordingActions, SessionActions, QMainWindow):
             self.error("Open Audio", error)
             return False
 
-    def _save_path(self, title, suggested=None, encoding=None):
+    def _save_path(self, title, suggested=None, encoding=None, sample_rate=None):
         encoding = encoding or self.document.encoding
+        sample_rate = sample_rate or self.document.sample_rate
         labels = ";;".join(tr(value) for value in FORMAT_LABELS.values())
         suggested=Path(suggested or 'Untitled.wav')
         if suggested.suffix.lower() in ('.wav','.mp3'):suggested=suggested.with_suffix('')
@@ -959,11 +963,27 @@ class MainWindow(RecordingActions, SessionActions, QMainWindow):
         if original.suffix.lower()==extension:result=original
         elif original.suffix.lower() in ('.wav','.mp3'):result=original.with_suffix(extension)
         else:result=Path(str(original)+extension)
-        if result!=original and result.exists():
-            answer=QMessageBox.question(self,'Replace File','The file already exists:\n{0}\n\nReplace it?'.format(result),
+        if result!=original and not self._confirm_replace(result):return None,None
+        if encoding in MP3_ENCODINGS and mp3_rate(sample_rate)<sample_rate:
+            answer=QMessageBox.question(self,'Lower Sample Rate',
+                f'MP3 does not support {sample_rate} Hz. The file will be saved at {mp3_rate(sample_rate)} Hz. Save as WAV to keep the full sample rate.\n\nContinue?',
                 QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.Cancel,QMessageBox.StandardButton.Cancel)
             if answer!=QMessageBox.StandardButton.Yes:return None,None
         return result,encoding
+
+    def _confirm_replace(self,path):
+        """Ask again when the program itself completed the name after the file dialog checked it."""
+        if not path.exists():return True
+        return QMessageBox.question(self,'Replace File','The file already exists:\n{0}\n\nReplace it?'.format(path),
+            QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.Cancel,
+            QMessageBox.StandardButton.Cancel)==QMessageBox.StandardButton.Yes
+
+    def _confirm_outside_change(self,model):
+        """Saving over a file that another program changed since it was opened needs a choice."""
+        if not changed_since(model.path,model.file_stamp):return True
+        return QMessageBox.question(self,'File Changed',f'Another program changed this file after it was opened:\n{model.path}\n\nReplace it with your version?',
+            QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.Cancel,
+            QMessageBox.StandardButton.Cancel)==QMessageBox.StandardButton.Yes
 
     def _metadata_permission(self,encoding=None,*,information=None,sample_rate=None,frames=None,extra_chunks=None):
         information=self.document.metadata if information is None else information
@@ -1001,6 +1021,8 @@ class MainWindow(RecordingActions, SessionActions, QMainWindow):
         path, encoding = self.document.path, self.document.encoding
         if save_as or path is None:
             path, encoding = self._save_path("Save a Waveform", path)
+        elif not self._confirm_outside_change(self.document):
+            return False
         if path is None or not self._metadata_permission(encoding):
             return False
         try:
@@ -1009,6 +1031,7 @@ class MainWindow(RecordingActions, SessionActions, QMainWindow):
             self.error("Save Audio", error)
             return False
         self.document.path = path.resolve()
+        self.document.file_stamp = file_stamp(self.document.path)
         self.document.encoding = encoding
         self.document.extra_chunks = tuple(kind.decode("ascii","replace") for kind,_ in self.document.metadata)
         self.document.mark_saved()

@@ -49,6 +49,15 @@ QAction=localized(G.QAction,'setText')
 QToolBar=localized(W.QToolBar,'setWindowTitle')
 
 
+class QLabel(QLabel):
+    """Plain text unless a caller asks for rich text: names from files must not render as HTML."""
+    def __init__(self,*args,**kwargs):
+        text=next((arg for arg in args if isinstance(arg,str)),None)
+        super().__init__(*(arg for arg in args if not isinstance(arg,str)),**kwargs)
+        self.setTextFormat(Qt.TextFormat.PlainText)
+        if text is not None:self.setText(text)
+
+
 class QDialog(QDialog):
     """Fit translated content to its font; scroll if it cannot fit the screen."""
     def __init__(self,*args,**kwargs):
@@ -259,10 +268,25 @@ class QPainter(G.QPainter):
 
 
 class QMessageBox(localized(W.QMessageBox,'setText')):
-    pass
-for _method in ('information','warning','critical','question','about'):
-    def _message(parent,title,text,*args,_method=_method,**kwargs):
-        return getattr(W.QMessageBox,_method)(parent,tr(title),tr(text),*args,**kwargs)
+    """Always plain text: messages can quote names and keys from opened files."""
+    def __init__(self,*args,**kwargs):
+        super().__init__(*args,**kwargs)
+        self.setTextFormat(Qt.TextFormat.PlainText)
+for _method,_icon,_buttons in (('information','Information','Ok'),('warning','Warning','Ok'),
+                               ('critical','Critical','Ok'),('question','Question','Yes|No')):
+    def _message(parent,title,text,buttons=None,default=W.QMessageBox.StandardButton.NoButton,*,_icon=_icon,_buttons=_buttons):
+        # The static functions of Qt detect HTML by themselves, so build the box here.
+        kinds=W.QMessageBox.StandardButton
+        if buttons is None:
+            buttons=kinds.NoButton
+            for name in _buttons.split('|'):buttons|=kinds[name]
+        box=QMessageBox(parent)
+        try:
+            box.setIcon(W.QMessageBox.Icon[_icon]);box.setWindowTitle(title);box.setText(text)
+            box.setStandardButtons(buttons);box.setDefaultButton(default)
+            box.exec();clicked=box.clickedButton()
+            return kinds.Cancel if clicked is None else box.standardButton(clicked)
+        finally:box.deleteLater()
     setattr(QMessageBox,_method,staticmethod(_message))
 
 

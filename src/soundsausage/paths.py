@@ -7,6 +7,7 @@ next to the third-party DLLs and ffmpeg.exe it ships with.
 import os
 from pathlib import Path
 import shutil
+import stat
 import subprocess
 import sys
 
@@ -79,6 +80,35 @@ def unlock(file):
     else:
         import fcntl
         fcntl.flock(file, fcntl.LOCK_UN)
+
+
+def save_mode(path):
+    """Permissions for a saved file: those of the file it replaces, else what the umask allows."""
+    try:
+        return stat.S_IMODE(os.stat(path).st_mode)
+    except FileNotFoundError:
+        # The umask can only be read by setting it; the strict value keeps other threads private.
+        mask = os.umask(0o077)
+        os.umask(mask)
+        return 0o666 & ~mask
+
+
+def file_stamp(path):
+    """Size and modification time, to notice a change by another program; None without a file."""
+    try:
+        status = os.stat(path)
+    except OSError:
+        return None
+    return status.st_size, status.st_mtime_ns
+
+
+def changed_since(path, stamp):
+    """True when the file differs from the stamp taken when it was opened or saved."""
+    current = file_stamp(path)
+    if stamp is None or current is None:
+        return False
+    # FAT and network shares round or adjust the time of a file that was just written.
+    return current[0] != stamp[0] or abs(current[1] - stamp[1]) > 2_000_000_000
 
 
 def fsync_file(path):

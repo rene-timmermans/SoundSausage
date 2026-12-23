@@ -265,7 +265,7 @@ class RecordingActions:
         finally:
             self.update_recording_actions();dialog.deleteLater()
 
-    def start_recording(self,target='new',rate=44100,channels=2,first_channel=0,input_id=None,limit_seconds=None,accompaniment=False,recording_offset_ms=0,skip_start_ms=None,automatic_sync=None,pre_roll_seconds=2,punch_fade_ms=5):
+    def start_recording(self,target='new',rate=44100,channels=2,first_channel=0,input_id=None,limit_seconds=None,accompaniment=False,recording_offset_ms=0,skip_start_ms=None,automatic_sync=None,pre_roll_seconds=2,punch_fade_ms=5,remember=True):
         if self.recording_busy:return False
         if target not in ('new','insert','replace','multitrack','punch'):raise AudioError('Invalid recording destination.')
         if target=='punch':
@@ -306,8 +306,9 @@ class RecordingActions:
         if target=='punch':
             self._record_context.update(punch_in=punch_in,punch_out=end,punch_fade=round(punch_fade_ms*rate/1000),
                 play_started=False,play_end=min(rate*86400,end+round(rate*2.25)),wait_deadline=time.monotonic()+2)
-            self.audio_devices.settings.setValue('recording/pre_roll_seconds',pre_roll_seconds)
-            self.audio_devices.settings.setValue('recording/punch_fade_ms',punch_fade_ms)
+            if remember:
+                self.audio_devices.settings.setValue('recording/pre_roll_seconds',pre_roll_seconds)
+                self.audio_devices.settings.setValue('recording/punch_fade_ms',punch_fade_ms)
             limit_seconds=None
         self.update_recording_actions()
         if accompaniment and target!='punch' and start<self.session.frames:
@@ -316,9 +317,9 @@ class RecordingActions:
             if self.player.state=='Stopped':
                 if self.recording_busy:self.end_recording_view()
                 return False
-        if not automatic_sync:self.audio_devices.settings.setValue('recording/offset_ms',recording_offset_ms)
-        if automatic_sync is not None:self.audio_devices.settings.setValue('recording/automatic_sync',bool(automatic_sync))
-        if skip_start_ms is not None:
+        if remember and not automatic_sync:self.audio_devices.settings.setValue('recording/offset_ms',recording_offset_ms)
+        if remember and automatic_sync is not None:self.audio_devices.settings.setValue('recording/automatic_sync',bool(automatic_sync))
+        if remember and skip_start_ms is not None:
             self.audio_devices.settings.setValue('recording/skip_start_ms',skip_start_ms)
             self.audio_devices.settings.sync()
         ok=self.recorder.start(rate,channels,first_channel,limit_seconds,skip_start_ms=skip_start_ms or 0)
