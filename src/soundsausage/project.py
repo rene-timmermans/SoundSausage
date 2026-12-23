@@ -1,11 +1,10 @@
 """Versioned, self-contained .celp projects: JSON plus embedded float32 WAV audio."""
-from dataclasses import asdict, replace
+from dataclasses import asdict, fields, replace
 import io
 import json
 import os
 from pathlib import Path
 import re
-import stat
 import shutil
 import struct
 import tempfile
@@ -16,7 +15,7 @@ import numpy as np
 from .audio import AudioError, MAX_AUDIO_BYTES, read_wav, write_stream
 from .operations import progress
 from . import storage
-from .paths import fsync_file
+from .paths import file_stamp, fsync_file, save_mode
 from .metadata import MAX_METADATA_BYTES
 from .session import Session, Track, SessionClip, MAX_TRACKS, MAX_CLIPS, MAX_MEDIA, integer, text, number
 from .punch import validate_ranges
@@ -29,6 +28,7 @@ PROJECT_FORMAT = "cooledit-linux-project"
 PROJECT_VERSION = 6
 MAX_MANIFEST_BYTES = 32 * 1024 * 1024
 _IDENTIFIER = re.compile(r"^[0-9a-f]{32}$")
+_CLIP_FIELDS = {field.name for field in fields(SessionClip)}
 
 
 def _id(value):
@@ -55,7 +55,7 @@ def save_project(session, path):
     encoded = json.dumps(manifest, ensure_ascii=False, indent=2, allow_nan=False).encode("utf-8")
     if len(encoded) > MAX_MANIFEST_BYTES:
         raise AudioError("The project description is too large.")
-    previous_mode = stat.S_IMODE(path.stat().st_mode) if path.exists() else 0o644
+    mode = save_mode(path)
     temporary = None
     try:
         with tempfile.NamedTemporaryFile(prefix="." + path.name + ".", suffix=".tmp", dir=path.parent, delete=False) as handle:
@@ -66,13 +66,14 @@ def save_project(session, path):
                 with archive.open(f"media/{item.id}.wav", "w", force_zip64=True) as output:
                     write_stream(output, item.samples, session.sample_rate, "float32", metadata=item.metadata)
         fsync_file(temporary)
-        os.chmod(temporary, previous_mode)
+        os.chmod(temporary, mode)
         os.replace(temporary, path)
         temporary = None
     finally:
         if temporary is not None:
             temporary.unlink(missing_ok=True)
     session.path = path.resolve()
+    session.file_stamp = file_stamp(session.path)
     session.mark_saved()
 
 
@@ -164,7 +165,7 @@ def _load_project(path, dsp):
                 raise AudioError("Invalid or oversized clip list.")
             clips = []
             for entry in clips_data:
-                if not isinstance(entry, dict):
+                if not isinstance(entry, dict) or not set(entry) <= _CLIP_FIELDS:
                     raise AudioError("Invalid clip record.")
                 entry = dict(entry)
                 if manifest["version"] == 1:
@@ -206,7 +207,10 @@ def _load_project(path, dsp):
 
 def load_project(path, dsp=None):
     try:
-        return _load_project(path, dsp)
+        stamp = file_stamp(path)
+        session = _load_project(path, dsp)
+        session.file_stamp = stamp
+        return session
     except AudioError:
         raise
     except (zipfile.BadZipFile, KeyError, TypeError, ValueError, UnicodeError, EOFError, struct.error) as error:

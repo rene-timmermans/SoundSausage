@@ -8,7 +8,8 @@ from .i18n_widgets import QDialogButtonBox
 from .i18n_widgets import QDialog, QLabel, QListWidget, QListWidgetItem, QComboBox, QPushButton, QMessageBox, QDoubleSpinBox
 
 from .document import Document
-from .trackfx import NAMES, effect, Processor
+from .audio import AudioError
+from .trackfx import MALFORMED, NAMES, effect, Processor
 from .theme import colors
 from .icons import make_icon
 
@@ -138,7 +139,11 @@ class TrackEffectsDialog(QDialog):
                 dialog=PluginDialog(self.session,self,original.settings if original else None)
             else:
                 dialog = dialog_for(kind,self.session,self)
-                if original is not None: load_settings(dialog,kind,original.settings)
+                if original is not None:
+                    try: load_settings(dialog,kind,original.settings)
+                    except MALFORMED as error:
+                        dialog.deleteLater()
+                        raise AudioError('Invalid effect settings.') from error
             applied = [False]
             def apply():
                 def save():

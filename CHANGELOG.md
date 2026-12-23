@@ -3,6 +3,12 @@
 Nieuwe functies en verbeteringen per versie. Installatiepakketten staan bij de
 [releases](https://github.com/rene-timmermans/SoundSausage/releases).
 
+## [1.6.1](https://github.com/rene-timmermans/SoundSausage/releases/tag/v1.6.1)
+
+- Beveiliging: Python-bestanden in de map van een geopend bestand worden niet meer uitgevoerd en namen uit projecten verschijnen altijd letterlijk.
+- Opslaan vraagt eerst om bevestiging als een bestaand of intussen gewijzigd bestand wordt vervangen, en als MP3 de samplerate verlaagt.
+- **Afgedekte audio herstellen** werkt, beschadigde effectinstellingen geven een melding en oudere stappen voor ongedaan maken vullen de schijf niet meer.
+
 ## [1.6.0](https://github.com/rene-timmermans/SoundSausage/releases/tag/v1.6.0)
 
 - Externe plug-ins werken op een golfvormselectie. De uitklank mengt met de volgende audio en kan de opname verlengen.

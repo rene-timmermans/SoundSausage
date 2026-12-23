@@ -20,7 +20,8 @@ class SrcData(C.Structure):
 @lru_cache(maxsize=1)
 def _library():
     try:
-        lib = C.CDLL(str(paths.bundled("samplerate.dll") or "samplerate.dll") if paths.WINDOWS else "libsamplerate.so.0")
+        # A full path on Windows: a bare name would search other folders for the DLL.
+        lib = C.CDLL(str(paths.app_root() / "build" / "samplerate.dll") if paths.WINDOWS else "libsamplerate.so.0")
     except OSError as error:
         raise AudioError("Sample-rate conversion needs libsamplerate. Install the distribution's libsamplerate package.") from error
     # Public API: https://libsndfile.github.io/libsamplerate/api_full.html

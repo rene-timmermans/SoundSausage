@@ -458,7 +458,7 @@ class Timeline(MarkerOverlay, EnvelopeTimeline, QWidget):
             menu.addAction("Edit Copy in Waveform", lambda: self.edit_copy.emit(hit[2].id))
             menu.addAction("Duplicate Clip", self.editor.duplicate_clip)
             if hit[2].punch_ranges:
-                menu.addAction(make_icon('restore_punch',colors()),'Restore Covered Audio',lambda:self.editor.guarded(lambda:self.session.configure_clip(hit[2].id,punch_ranges=())))
+                menu.addAction(make_icon('restore_punch',colors()),'Restore Covered Audio',lambda:self.editor.perform(lambda:self.session.configure_clip(hit[2].id,punch_ranges=())))
             menu.addAction("Remove Clip", self.editor.remove_clip)
             menu.exec(event.globalPos())
 

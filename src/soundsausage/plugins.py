@@ -60,7 +60,8 @@ class SocketPipe:
 def worker_command(*arguments):
     """The helper is this Python with the worker module; the Windows program starts itself."""
     if paths.FROZEN:return [sys.executable,'--plugin-worker',*arguments]
-    return [sys.executable,'-m','soundsausage.plugin_worker',*arguments]
+    # -P: never import modules from the working directory, which may be the folder of an opened file.
+    return [sys.executable,'-P','-m','soundsausage.plugin_worker',*arguments]
 
 
 def registry_path():

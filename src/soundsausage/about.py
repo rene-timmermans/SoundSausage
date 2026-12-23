@@ -27,6 +27,7 @@ class AboutDialog(QDialog):
         self.mascot.setAlignment(Qt.AlignmentFlag.AlignTop)
         top.addWidget(self.mascot)
         self.description = QLabel()
+        self.description.setTextFormat(Qt.TextFormat.RichText)
         self.reload_text()
         install_language().changed.connect(self.reload_text)
         self.description.setWordWrap(True)

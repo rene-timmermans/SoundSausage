@@ -12,7 +12,7 @@ of nieuwer uit de distributie. Ubuntu 24.04 en Debian 12 worden hiermee niet
 ondersteund. Op Ubuntu moet de universe-pakketbron ingeschakeld zijn.
 
 ```bash
-sudo apt install ./soundsausage_1.6.0-1_amd64.deb
+sudo apt install ./soundsausage_1.6.1-1_amd64.deb
 ```
 
 ## Fedora
@@ -20,7 +20,7 @@ sudo apt install ./soundsausage_1.6.0-1_amd64.deb
 Gebruik het `.rpm`-pakket voor de huidige Fedora-versie:
 
 ```bash
-sudo dnf install ./soundsausage-1.6.0-1*.x86_64.rpm
+sudo dnf install ./soundsausage-1.6.1-1*.x86_64.rpm
 ```
 
 ## Arch Linux
@@ -28,7 +28,7 @@ sudo dnf install ./soundsausage-1.6.0-1*.x86_64.rpm
 Werk Arch eerst normaal bij en installeer dan het pakket:
 
 ```bash
-sudo pacman -U ./soundsausage-1.6.0-1-x86_64.pkg.tar.zst
+sudo pacman -U ./soundsausage-1.6.1-1-x86_64.pkg.tar.zst
 ```
 
 ## Windows
@@ -39,10 +39,10 @@ en kan ook voor alle gebruikers installeren. Een nieuwere versie werkt een besta
 installatie bij; verwijderen gaat via **Instellingen → Apps**.
 
 ```text
-soundsausage-1.6.0-windows-x64-setup.exe
+soundsausage-1.6.1-windows-x64-setup.exe
 ```
 
-Zonder installeren: pak `soundsausage-1.6.0-windows-x64.zip` uit en start
+Zonder installeren: pak `soundsausage-1.6.1-windows-x64.zip` uit en start
 `SoundSausage.exe` in de map `SoundSausage`. Alles wat het programma nodig heeft,
 waaronder FFmpeg, libsamplerate en Rubber Band, zit erin.
 
@@ -63,7 +63,8 @@ Een nieuw pakket met dezelfde naam werkt een eerdere versie bij.
 
 Elke release bevat de broncode en `SHA256SUMS`. De bouw controleert alle tests,
 installeert de pakketten in Debian, Ubuntu, Fedora, Arch en Windows en controleert daar
-de audiokern, bestandsopslag, iconen en effectvensters.
+de audiokern, bestandsopslag, iconen en effectvensters. Hoe je de herkomst van een download
+controleert, staat in [SECURITY.md](../SECURITY.md).
 
 ## Zelf bouwen
 

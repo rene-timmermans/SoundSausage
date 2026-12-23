@@ -13,19 +13,18 @@ EARLY = os.environ.get('SOUNDSAUSAGE_TEST_REPORT_EARLY') == '1'
 def _report_message_boxes():
     """Close a message box nobody answers within five seconds, and say which one it was."""
     from PySide6.QtCore import QTimer
-    from PySide6.QtWidgets import QApplication, QMessageBox
-    for name in ('information', 'warning', 'critical', 'question'):
-        original = getattr(QMessageBox, name)
+    from PySide6.QtWidgets import QMessageBox
+    from shiboken6 import isValid
+    original = QMessageBox.exec
 
-        def show(parent, title, text, *args, _original=original, _name=name, **kwargs):
-            def rescue():
-                for widget in QApplication.topLevelWidgets():
-                    if isinstance(widget, QMessageBox) and widget.isVisible() and widget.text() == text:
-                        print(f'\nUNANSWERED MESSAGE BOX ({_name}): {title}: {text}', file=sys.stderr, flush=True)
-                        widget.reject()
-            QTimer.singleShot(5000, rescue)
-            return _original(parent, title, text, *args, **kwargs)
-        setattr(QMessageBox, name, staticmethod(show))
+    def show(box):
+        def rescue():
+            if isValid(box) and box.isVisible():
+                print(f'\nUNANSWERED MESSAGE BOX: {box.windowTitle()}: {box.text()}', file=sys.stderr, flush=True)
+                box.reject()
+        QTimer.singleShot(5000, rescue)
+        return original(box)
+    QMessageBox.exec = show
 
 
 class TimedResult(unittest.TextTestResult):

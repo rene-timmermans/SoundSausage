@@ -45,7 +45,7 @@ jobs:
       - name: Arch dependencies
         if: matrix.distribution == 'arch'
         run: pacman -Syu --noconfirm --needed git base-devel pyside6 qt6-multimedia qt6-translations python-numpy libsamplerate rubberband lilv xorg-server-xvfb pulseaudio ttf-dejavu ffmpeg python-mutagen
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Isolated display and plug-in checks
         run: |
           Xvfb :97 -screen 0 1280x800x24 -nolisten tcp > /tmp/soundsausage-xvfb.log 2>&1 &

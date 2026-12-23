@@ -3,7 +3,6 @@ from dataclasses import dataclass
 from contextlib import nullcontext
 import os
 from pathlib import Path
-import stat
 import struct
 import tempfile
 
@@ -12,6 +11,7 @@ from .errors import AudioError, AmbiguousWavError
 from . import storage
 from .operations import blocks, progress
 from .metadata import MAX_METADATA_BYTES, CORE_CHUNKS
+from .paths import save_mode
 
 
 # Address-space safety, not a working-memory limit. Large audio uses disk storage.
@@ -206,7 +206,7 @@ def write_stream(output, samples, sample_rate, encoding="pcm16", *, pcm16_symmet
 def write_wav(path, samples, sample_rate, encoding="pcm16", *, pcm16_symmetric=False, metadata=()):
     """Stream to a sibling file; failed or cancelled saves leave the original intact."""
     path = Path(path)
-    previous_mode = stat.S_IMODE(path.stat().st_mode) if path.exists() else 0o644
+    mode = save_mode(path)
     temporary = None
     try:
         with tempfile.NamedTemporaryFile(prefix="." + path.name + ".", suffix=".tmp", dir=path.parent, delete=False) as output:
@@ -214,7 +214,7 @@ def write_wav(path, samples, sample_rate, encoding="pcm16", *, pcm16_symmetric=F
             write_stream(output, samples, sample_rate, encoding, pcm16_symmetric=pcm16_symmetric, metadata=metadata)
             output.flush()
             os.fsync(output.fileno())
-        os.chmod(temporary, previous_mode)
+        os.chmod(temporary, mode)
         os.replace(temporary, path)
         temporary = None
     finally:

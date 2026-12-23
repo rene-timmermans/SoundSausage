@@ -12,7 +12,7 @@ from .progress_ui import long_operation
 from .document import Document
 from .open_dialog import OpenFileDialog
 from .project import save_project, load_project
-from .session import Session
+from .session import Session, MAX_NAME
 from .legacy import load_legacy_project, MissingMediaError
 
 
@@ -196,9 +196,13 @@ class SessionActions:
             path, _ = QFileDialog.getSaveFileName(self, "Save Multitrack Session", str(path or "Untitled.celp"), "SoundSausage Project (*.celp)")
             if not path:
                 return False
-            path = Path(path)
-            if not path.suffix:
-                path = path.with_suffix(".celp")
+            chosen = path = Path(path)
+            if path.suffix.lower() != ".celp":
+                path = Path(str(path) + ".celp")
+            if path != chosen and not self._confirm_replace(path):
+                return False
+        elif not self._confirm_outside_change(self.session):
+            return False
         try:
             save_project(self.session, path)
         except (ValueError, OSError, RuntimeError) as error:
@@ -254,7 +258,7 @@ class SessionActions:
             document = Document(data, self.session.sample_rate, encoding="float32", dsp=self.document.dsp)
             document.metadata = metadata.crop(media.metadata,clip.source_start,clip.source_end,sample_rate=self.session.sample_rate)
             document.extra_chunks = tuple(kind.decode("ascii","replace") for kind,_ in document.metadata)
-            document.display_name = f"{clip.name} (clip copy)"
+            document.display_name = f"{clip.name[:MAX_NAME - 12]} (clip copy)"  # The suffix takes 12 characters.
         except (ValueError, RuntimeError) as error:
             self.error("Edit Clip", error)
             return
@@ -273,7 +277,8 @@ class SessionActions:
         except (ValueError, RuntimeError) as error:
             self.error("Apply Waveform to Clip", error)
             return
-        self.document.mark_saved()
+        if self.document.path is None:
+            self.document.mark_saved()  # The session now holds the edits; a file of its own does not.
         self.multitrack.set_session(self.session)
         self.set_mode("multitrack")
 
@@ -281,7 +286,8 @@ class SessionActions:
     def mixdown(self):
         if self.session.frames == 0:
             return
-        path, encoding = self._save_path("Mix Down Entire Session", "Mixdown.wav", encoding="pcm16")
+        path, encoding = self._save_path("Mix Down Entire Session", "Mixdown.wav", encoding="pcm16",
+                                         sample_rate=self.session.sample_rate)
         if path is None:
             return
         try:

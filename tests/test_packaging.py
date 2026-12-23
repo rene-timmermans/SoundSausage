@@ -25,3 +25,16 @@ class PackagingTests(unittest.TestCase):
                 cwd=temporary, env=env, text=True, capture_output=True, timeout=30)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertIn("selftest OK", result.stdout)
+
+    def test_launcher_ignores_modules_in_the_folder_of_an_opened_file(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            foreign = Path(temporary) / "recordings"
+            (foreign / "soundsausage").mkdir(parents=True)
+            for name in ("argparse.py", "numpy.py", "soundsausage/__init__.py", "soundsausage/__main__.py"):
+                (foreign / name).write_text("raise SystemExit(77)")
+            launcher = Path(temporary) / "launcher.sh"
+            text = (ROOT / "packaging/soundsausage-launcher.sh").read_text()
+            launcher.write_text(text.replace("/usr/lib/soundsausage/src", str(ROOT / "src")).replace("/usr/bin/python3", sys.executable))
+            result = subprocess.run(["sh", str(launcher), "--help"], cwd=foreign, text=True, capture_output=True, timeout=30)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("SoundSausage", result.stdout)
