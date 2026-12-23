@@ -20,6 +20,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox
 from soundsausage import metadata, paths, storage
 from soundsausage.audio import AudioError, read_wav, write_wav
 from soundsausage.document import Document
+from soundsausage.i18n import install_language, language
 from soundsausage.i18n_widgets import QLabel, QMessageBox as AppMessageBox
 from soundsausage.legacy import load_legacy_project
 from soundsausage.mixing import Rack
@@ -238,7 +239,18 @@ class WindowTests(FolderTest):
         self.window.multitrack.set_session(session)
         dialog = TrackEffectsDialog(self.window.multitrack, session.tracks[0].id)
         self.assertEqual((dialog.name.textFormat(), dialog.name.text()), (Qt.TextFormat.PlainText, MARKUP))
-        dialog.close()
+        dialog.close(); dialog.deleteLater()
+
+    def test_language_can_change_while_a_window_with_a_list_is_open(self):
+        manager = install_language(self.app); previous = language()
+        self.addCleanup(manager.set_language, previous, False)
+        session, _ = session_with_clip()
+        self.window.multitrack.set_session(session)
+        dialog = TrackEffectsDialog(self.window.multitrack, session.tracks[0].id)
+        self.addCleanup(dialog.deleteLater)
+        for code, title in (('nl', 'Spooreffecten'), ('en', 'Track Effects')):
+            manager.set_language(code, False)
+            self.assertEqual(dialog.windowTitle(), title)
 
     def test_question_returns_the_chosen_button_and_escape_cancels(self):
         kinds = QMessageBox.StandardButton
@@ -351,7 +363,7 @@ class WindowTests(FolderTest):
         dialog.effects.setCurrentRow(0)
         with patch('soundsausage.trackfx_ui.QMessageBox.warning') as warning:
             dialog.edit_selected()
-        warning.assert_called_once(); dialog.close()
+        warning.assert_called_once(); dialog.close(); dialog.deleteLater()
 
 
 if __name__ == '__main__':
