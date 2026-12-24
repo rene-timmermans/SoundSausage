@@ -1,4 +1,4 @@
-name: Installers bouwen en publiceren
+name: Build and publish
 
 on:
   push:
@@ -14,6 +14,7 @@ on:
       - tools/build_windows.ps1
       - .github/workflows/release.yml
       - docs/releases/**
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -30,7 +31,8 @@ env:
 
 concurrency:
   group: release-${{ github.ref }}
-  cancel-in-progress: false
+  # A new push to a pull request replaces the running build; a build on main is always finished.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   source:
@@ -364,8 +366,23 @@ jobs:
             dist/soundsausage-*-windows-x64-setup.exe
             dist/soundsausage-*-windows-x64.zip
 
+  all-checks:
+    # The one check that main requires: green only when every job above succeeded.
+    if: always()
+    needs: [source, debian, ubuntu, fedora, arch, windows]
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Every build and test must have succeeded
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for result in $RESULTS; do test "$result" = success; done
+
   publish:
-    # A manual run on any branch builds and tests everything, but never publishes.
+    # Only a push to main publishes, and only a version that is not released yet.
+    # A pull request or a manual run builds and tests everything without publishing.
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [source, debian, ubuntu, fedora, arch, windows]
     runs-on: ubuntu-latest
