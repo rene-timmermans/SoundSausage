@@ -30,7 +30,7 @@ env:
 
 concurrency:
   group: release-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   source:
@@ -42,7 +42,8 @@ jobs:
       - id: version
         run: |
           version=$(python3 -c 'import ast; print(ast.literal_eval(open("src/soundsausage/__init__.py").read().split("=", 1)[1].strip()))')
-          test -f "docs/releases/$version.md"
+          test -s "docs/releases/$version.md"
+          grep -qF "## [$version](" CHANGELOG.md
           test "$(sed -n 's/^pkgver=//p' packaging/PKGBUILD)" = "$version"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           mkdir dist
@@ -372,39 +373,43 @@ jobs:
       contents: write
       id-token: write      # signs the proof of origin
       attestations: write  # stores it with the repository
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      VERSION: ${{ needs.source.outputs.version }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with: { name: source, path: dist }
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with: { name: debian, path: dist }
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with: { name: fedora, path: dist }
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with: { name: arch, path: dist }
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with: { name: windows, path: dist }
-      # Users check a download with: gh attestation verify <file> -R rene-timmermans/SoundSausage
-      - name: Sign build provenance
+      - id: existing
+        name: Check whether this version is already released
+        run: |
+          tag="v$VERSION"
+          if draft=$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null); then
+            if [ "$draft" = true ]; then
+              echo "::error::$tag exists as an unfinished draft. Check and remove it, then run again."
+              exit 1
+            fi
+            echo "::notice::$tag is already released; existing tags and downloads stay unchanged."
+            echo 'publish=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'publish=true' >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.existing.outputs.publish == 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - if: steps.existing.outputs.publish == 'true'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          # Leaves out the test plug-in, which is not part of a release.
+          pattern: '{source,debian,fedora,arch,windows}'
+          path: downloads
+          merge-multiple: true
+      # Anyone can check a download with: gh attestation verify <file> -R rene-timmermans/SoundSausage
+      - if: steps.existing.outputs.publish == 'true'
+        name: Sign build provenance
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: dist/*
-      - name: Tag and publish all tested installers
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VERSION: ${{ needs.source.outputs.version }}
+          subject-path: downloads/*
+      - if: steps.existing.outputs.publish == 'true'
+        name: Publish the tested packages
         run: |
-          cd dist
-          sha256sum soundsausage-* soundsausage_* > SHA256SUMS
-          cd ..
-          for notes in docs/releases/*.md; do
-            notes_version=$(basename "$notes" .md)
-            if gh release view "v$notes_version" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-              gh release edit "v$notes_version" -R "$GITHUB_REPOSITORY" --notes-file "$notes"
-            fi
-          done
-          if gh release view "v$VERSION" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "Release v$VERSION already exists; it will not be overwritten."
-            exit 0
-          fi
-          gh release create "v$VERSION" dist/* -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "SoundSausage $VERSION" --notes-file "docs/releases/$VERSION.md"
+          (cd downloads && sha256sum -- * > ../SHA256SUMS && mv ../SHA256SUMS .)
+          tag="v$VERSION"
+          gh release create "$tag" downloads/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "SoundSausage $VERSION" --notes-file "docs/releases/$VERSION.md" --draft
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease=false --latest
