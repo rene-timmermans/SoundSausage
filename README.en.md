@@ -10,6 +10,10 @@ Edit individual recordings or combine multiple tracks. For Linux and Windows; th
 
 ![SoundSausage in waveform view](docs/screenshots/mainwindow.png)
 
+[Multitrack](docs/screenshots/multitrack.png) · [VST3 plug-in](docs/screenshots/tal-reverb-4.png) ·
+[Volume envelope](docs/screenshots/amplitude/envelope.png) · [Dynamics](docs/screenshots/amplitude/dynamics.png) ·
+[Channel mixer](docs/screenshots/amplitude/channel-mixer.png)
+
 ## What it does
 
 **Workspace**
@@ -126,3 +130,7 @@ All versions are listed under [releases](https://github.com/rene-timmermans/Soun
 ## License
 
 SoundSausage is free software under the [GNU General Public License v3.0 or later](LICENSE).
+
+---
+
+[Explore all apps and downloads on OddWare](https://oddware.homelinux.com/)

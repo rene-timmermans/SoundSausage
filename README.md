@@ -10,6 +10,10 @@ Bewerk losse opnamen of combineer meerdere sporen. Voor Linux en Windows; de int
 
 ![SoundSausage in golfvormweergave](docs/screenshots/mainwindow.png)
 
+[Multitrack](docs/screenshots/multitrack.png) · [VST3-plug-in](docs/screenshots/tal-reverb-4.png) ·
+[Volumeverloop](docs/screenshots/amplitude/envelope.png) · [Dynamiek](docs/screenshots/amplitude/dynamics.png) ·
+[Kanaalmixer](docs/screenshots/amplitude/channel-mixer.png)
+
 ## Wat het kan
 
 **Werkruimte**
@@ -126,3 +130,7 @@ Alle versies staan bij de [releases](https://github.com/rene-timmermans/SoundSau
 ## Licentie
 
 SoundSausage is vrije software onder de [GNU General Public License v3.0 of later](LICENSE).
+
+---
+
+[Bekijk alle programma’s en downloads op OddWare](https://oddware.homelinux.com/)
